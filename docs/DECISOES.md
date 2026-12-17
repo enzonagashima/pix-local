@@ -1,0 +1,107 @@
+# Diário de decisões
+
+Registro do caminho trilhado na construção do Pix Local: o que foi considerado, o que foi escolhido e por quê.
+Cada decisão tem contexto, alternativas e consequência, no estilo de um ADR (Architecture Decision Record) curto.
+
+---
+
+## D1. O problema escolhido
+
+**Contexto.** Quem integra cobrança Pix depende do sandbox do banco: instável, exige cadastro e certificado, e muitas vezes não entrega webhook em `localhost`. A maioria dos bancos implementa a mesma especificação pública do Banco Central (`bacen/pix-api`).
+
+**O que já existia (pesquisa de dezembro de 2026).**
+- Mocks de **um provedor só** (ex.: mock local do Asaas, com mais de 10 mil downloads no Docker Hub, prova de que a demanda existe).
+- O `bacen-simulator`, que simula a infraestrutura **entre bancos e o Banco Central** (mensagens XML do SFN), não a API que lojas e sistemas usam.
+- Bibliotecas de BR Code (Pix Copia e Cola) e simuladores de webhook avulsos.
+
+**Decisão.** Construir um emulador da **API Pix do recebedor no padrão do Banco Central**, que funcione para qualquer banco que siga a especificação.
+
+---
+
+## D2. A especificação oficial é a fonte da verdade
+
+**Contexto.** A especificação tem ~10 mil linhas, 56 endpoints e 152 schemas (versão 2.11.0-rc1, outubro de 2026).
+
+**Alternativas.**
+1. Reescrever as regras à mão a partir da leitura.
+2. Gerar tipos e validadores a partir do OpenAPI.
+3. Usar o OpenAPI **em tempo de execução** para validar requisições e, nos testes, para validar as respostas.
+
+**Decisão.** Opção 3. O arquivo `spec/openapi.yaml` é copiado sem alterações (licença Apache 2.0, ver `spec/NOTICE`). O emulador valida cada requisição contra o schema oficial e devolve as violações no formato do Banco Central. Os testes de contrato validam cada resposta contra o schema oficial.
+
+**Consequência.** Atualizar para uma nova versão da API é trocar um arquivo e rodar os testes: o que quebrar mostra exatamente o que mudou.
+
+**Prova de conceito antes de decidir.** O `ajv` compilou os 11 schemas principais sem ajustes e já devolve o caminho exato do campo inválido (`/valor/original`), que vira `cob.valor.original` na violação.
+
+---
+
+## D3. Escopo do MVP: o caminho que todo integrador percorre
+
+**Decisão.** Cobrança imediata → pagamento → webhook → consulta → devolução. Isso cobre `/cob`, `/pix`, devoluções, `/webhook` e o payload do QR Code dinâmico.
+
+**Fora do MVP, de propósito:** cobrança com vencimento (`/cobv`), lotes, Pix Automático (`/rec`, `/cobr`, `/solicrec`) e mTLS. São importantes, mas cada um dobra a superfície de testes. Entram depois que o núcleo estiver sólido.
+
+---
+
+## D4. Inconsistências encontradas na própria especificação
+
+1. **O exemplo oficial de cobrança não passa no schema oficial.** `loc.location` vem como `pix.example.com/qr/...` (sem esquema), mas o schema exige `format: uri`. O padrão do BR Code usa a URL **sem** `https://`, e os bancos seguem os exemplos.
+   **Decisão:** o emulador segue o comportamento real (sem esquema). Os testes de contrato ignoram apenas a regra `format: uri` dos campos `location`, e essa exceção é declarada em um único lugar (`test/contrato.ts`).
+2. **Os padrões (regex) não são ancorados.** Em JSON Schema, `pattern` não é ancorado: `\d{1,10}\.\d{2}` aceita `abc10.00xyz`.
+   **Decisão:** além do schema, o emulador valida valores monetários com regex ancorada, como um banco de verdade.
+
+---
+
+## D5. Detalhes da especificação que viraram comportamento
+
+- **Erros no padrão RFC 7807**, com `type` = `https://pix.bcb.gov.br/api/v2/error/<Tipo>` e lista de `violacoes`. Quem testa contra o emulador escreve o mesmo tratamento de erro que vai usar em produção.
+- **O webhook é chamado em `{webhookUrl}/pix`**, não na URL pura. É um erro clássico de integração; o emulador reproduz o comportamento real.
+- **Expiração não muda o status.** A cobrança continua `ATIVA`; o que expira é a possibilidade de pagar. O status só muda para `CONCLUIDA` ou `REMOVIDA_*`.
+- **Devolução é assíncrona:** nasce `EM_PROCESSAMENTO` e vai para `DEVOLVIDO` ou `NAO_REALIZADO`, com aviso por webhook.
+- **O QR Code dinâmico aponta para uma URL** que devolve um JWS assinado com o payload da cobrança.
+
+---
+
+## D6. Bug na spec oficial: padrões de CPF escritos com barras de JavaScript
+
+Ao rodar o primeiro teste de integração, uma cobrança **válida** com devedor pessoa física foi recusada. A causa estava na spec: o CPF é declarado como `pattern: "/^\d{11}$/"`. As barras são da sintaxe de regex do JavaScript; em JSON Schema elas viram texto literal, então o padrão exige uma barra no começo e outra no fim. **Nenhum CPF real passa.** São 14 ocorrências na v2.11.0-rc1 (CPF e código de município, em schemas e em parâmetros de consulta).
+
+**Decisão:** o arquivo oficial continua intacto (`spec/` é cópia fiel). Na carga, `corrigirPadroes()` remove as barras em memória e conta quantas correções fez. Um teste garante que só padrões no formato `/.../` são tocados. É um bom candidato a issue no repositório `bacen/pix-api`.
+
+**Por que isso importa para o projeto:** é exatamente o tipo de problema que o emulador existe para revelar. Quem valida contra a spec "pura" recusaria todos os clientes pessoa física.
+
+## D7. Status que a spec esquece de documentar
+
+O teste de contrato também falha quando a resposta usa um status **não documentado** para aquela operação. Ele achou três casos:
+
+1. `PUT /webhook/{chave}` documenta **200**, e eu tinha implementado 204 (o 204 é do `DELETE`). **Erro meu, corrigido no código.**
+2. `GET /cob`, `GET /pix` e `GET /webhook` só documentam 200, 403 e 503. Mas o catálogo de erros da própria spec define `CobConsultaInvalida` e `PixConsultaInvalida` para parâmetros ruins (`inicio` ausente, `fim` antes de `inicio`). **Decisão:** devolver 400 com esses tipos, como os bancos fazem, e aceitar 400 nessas três listagens no contrato desde que o corpo siga o schema `Problema`.
+3. Token ausente ou inválido devolve **401**, como manda o OAuth2 (RFC 6750). A spec só fala em 403 `AcessoNegado`, que o emulador usa quando falta o escopo.
+
+## D8. `WebhookCompleto` exige `cnpj`, o exemplo oficial traz `chave`
+
+O schema exige `cnpj`, com uma descrição copiada de outro lugar ("Filtro pelo CNPJ do devedor"). O exemplo oficial da mesma resposta não tem `cnpj` e tem `chave`.
+
+**Decisão:** devolver os dois. `chave` como no exemplo e nos PSPs reais, e `cnpj` do recebedor (configurável em `PIX_LOCAL_CNPJ`). Isso satisfaz o schema sem desvio declarado e não quebra quem lê `chave`.
+
+## D9. Dois `required` impossíveis de cumprir
+
+- `CobsConsultadas` exige `idCob` em cada item, mas `idCob` **não é definido em nenhum lugar** da spec (aparece só nas linhas de `required`).
+- `PixConsultados` exige a propriedade `cobs`, mas a lista de Pix se chama `pix`, tanto no schema quanto no exemplo oficial. Copiar e colar de `CobsConsultadas`.
+
+**Decisão:** não inventar campo sem semântica. O emulador segue o exemplo oficial, e o contrato ignora exatamente esses dois `required`, declarados em `test/contrato.ts` ao lado do desvio D4.
+
+**Regra geral que saiu de D4 a D9:** toda divergência entre spec e emulador fica em **um único arquivo**, com comentário apontando para este diário. Se a spec for corrigida, basta apagar a linha e o teste volta a cobrar.
+
+## D10. Como os testes foram montados
+
+- **Unidade** (`test/brcode.test.ts`, `test/unidades.test.ts`): CRC16 contra o vetor padrão do algoritmo (`"123456789"` → `29B1`), BR Code lido de volta campo a campo, adulteração detectada pelo CRC, ids no formato do BACEN, dinheiro em centavos, relógio virtual.
+- **Integração com contrato** (`test/api.test.ts`): o helper `api()` chama a rota pelo template da spec (`/cob/{txid}`) e **toda resposta** é validada contra o que a spec declara para aquele método e status. O teste não escolhe qual schema usar: a spec escolhe.
+- **Webhook de verdade** (`test/webhook.test.ts`): um servidor HTTP local recebe as notificações, responde 500/503 para forçar novas tentativas, e o corpo recebido é validado contra `WebhookPixBody`, o schema oficial do callback.
+- **Docker**: sem daemon no ambiente de desenvolvimento, as camadas da imagem foram reproduzidas numa pasta limpa (`npm ci` → build → `prune --omit=dev`) e o servidor subiu só com o que a imagem copia. O job `docker` do CI constrói a imagem real e espera o `/saude` responder.
+
+## D11. O que ficou de fora de propósito (e por quê)
+
+- **mTLS:** os bancos exigem certificado do cliente; localmente isso só atrapalha. O OAuth2 com escopos foi mantido porque erros de escopo são comuns na integração real.
+- **Persistência:** tudo em memória. Testes querem estado limpo; `POST /_sim/reset` zera tudo sem reiniciar o processo.
+- **cobv, lotes, Pix Automático (rec/cobr):** a mesma arquitetura comporta, e são os próximos passos naturais. Entram quando o fluxo básico tiver usuários.

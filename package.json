@@ -1,0 +1,58 @@
+{
+  "name": "pix-local",
+  "version": "0.1.0",
+  "description": "Emulador local da API Pix (padrão Banco Central) para desenvolvimento e testes: cobranças, QR Code, webhooks e devoluções sem sandbox de banco.",
+  "license": "MIT",
+  "author": "Enzo Hideki",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "pix-local": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/cli.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/cli.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "keywords": [
+    "pix",
+    "bacen",
+    "api-pix",
+    "emulador",
+    "mock",
+    "sandbox",
+    "webhook",
+    "br-code",
+    "qr-code",
+    "testes"
+  ],
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "fastify": "^5.12.10",
+    "qrcode": "^1.5.4",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/qrcode": "^1.5.6",
+    "tsx": "^4.23.16",
+    "typescript": "~5.9",
+    "vitest": "^5.1.2"
+  },
+  "files": [
+    "dist",
+    "spec"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/enzonagashima/pix-local.git"
+  },
+  "types": "dist/index.d.ts"
+}
