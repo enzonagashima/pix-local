@@ -1,0 +1,10 @@
+services:
+  pix-local:
+    build: .
+    image: pix-local
+    ports:
+      - "8080:8080"
+    environment:
+      # Endereço que vai dentro do QR Code; troque se o app que lê o QR roda em outro host.
+      PIX_LOCAL_PUBLIC_HOST: localhost:8080
+      # PIX_LOCAL_AUTH: "off"   # descomente para dispensar o token OAuth2

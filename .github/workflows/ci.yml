@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  testes:
+    name: Tipos, testes e contrato com a spec oficial
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    name: Imagem Docker sobe e responde
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t pix-local .
+      - run: |
+          docker run -d --name pix -p 8080:8080 pix-local
+          for i in $(seq 1 20); do curl -fs localhost:8080/saude && exit 0; sleep 1; done
+          docker logs pix; exit 1
