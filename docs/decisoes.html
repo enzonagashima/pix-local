@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pix Local: o caminho das decisões</title>
+<meta name="claude:search" content="Página explicativa que conta, decisão por decisão, como foi construído o Pix Local, um emulador local da API Pix. O caminho aparece como um mapa de metrô com 11 estações, seguido de seções com o que foi decidido, por quê e o que foi descartado. Parecido com um diário de arquitetura ou registro de decisões (ADR) ilustrado.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#4f5863,#a7b0bb);--line:light-dark(#e3e6ea,#262c35);--soft:light-dark(#f4f5f7,#161b22);
+--azul:#0a5cff;--verde:#00a05a;--ambar:#ffb400;--verm:#e6261f;--teal:#00a3ad;--cinza:#7b8591}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+code{font:14px ui-monospace,Menlo,Consolas,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:40px 0 8px}
+header h1{font-size:clamp(34px,5.4vw,54px);font-weight:800;letter-spacing:-.02em}
+header p{font-size:clamp(17px,2vw,20px);max-width:760px;margin:14px 0 0;color:var(--mute)}
+header p b{color:var(--ink)}
+.mapa{margin:22px 0 6px}
+.mapa svg{display:block;width:100%;min-width:780px;height:auto}
+.mapa a{cursor:pointer}
+.mapa a:hover circle,.mapa a:focus circle{fill:var(--ink)}
+.mapa a:focus{outline:none}
+.mapa text{fill:var(--ink);font:600 13px Figtree,sans-serif}
+.mapa .n{font:800 12px Figtree,sans-serif}
+.mapa .f{font:800 11px Figtree,sans-serif;letter-spacing:.02em}
+.dica{font-size:13px;color:var(--mute);margin:4px 0 0}
+</style>
+<header>
+  <div class="w">
+    <h1>Pix Local: o caminho das decisões</h1>
+    <p>Usei a <b>especificação oficial do Banco Central</b> como juiz de tudo. Ela aprovou o emulador e, no caminho, <b>revelou 7 defeitos nela mesma</b>. Cada estação abaixo é uma decisão; toque numa para ler o porquê.</p>
+    <div class="mapa scroll">
+      <svg viewBox="0 0 1000 270" role="img" aria-label="Mapa de metrô com as 11 decisões do projeto, de D1 a D11">
+        <g fill="none" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M30 190 H130" stroke="var(--azul)"/>
+          <path d="M130 190 H230 L290 130 H330" stroke="var(--verde)"/>
+          <path d="M330 130 H470" stroke="var(--ambar)"/>
+          <path d="M470 130 L530 190 H770" stroke="var(--verm)"/>
+          <path d="M770 190 L830 130 H900" stroke="var(--teal)"/>
+          <path d="M900 130 H975" stroke="var(--cinza)" stroke-dasharray="2 18"/>
+        </g>
+        <g class="f">
+          <text x="30" y="250" fill="var(--azul)" style="fill:var(--azul)">PESQUISA</text>
+          <text x="150" y="250" style="fill:var(--verde)">FUNDAÇÃO</text>
+          <text x="340" y="70" style="fill:#c98d00">LENDO A SPEC</text>
+          <text x="560" y="262" style="fill:var(--verm)">OS TESTES ACHARAM BUGS NA SPEC</text>
+          <text x="800" y="70" style="fill:var(--teal)">PROVA</text>
+          <text x="905" y="70" style="fill:var(--cinza)">LIMITES</text>
+        </g>
+        <g stroke="var(--ink)" stroke-width="4" fill="var(--bg)">
+          <a href="#d1"><circle cx="80" cy="190" r="12"/><text x="80" y="226" text-anchor="middle" stroke="none">D1 O problema</text></a>
+          <a href="#d2"><circle cx="180" cy="190" r="12"/><text x="180" y="226" text-anchor="middle" stroke="none">D2 Spec é o juiz</text></a>
+          <a href="#d3"><circle cx="310" cy="130" r="12"/><text x="300" y="106" text-anchor="middle" stroke="none">D3 Escopo</text></a>
+          <a href="#d4"><circle cx="370" cy="130" r="12"/><text x="370" y="164" text-anchor="middle" stroke="none">D4 Inconsistências</text></a>
+          <a href="#d5"><circle cx="445" cy="130" r="12"/><text x="445" y="106" text-anchor="middle" stroke="none">D5 Comportamentos</text></a>
+          <a href="#d6"><circle cx="560" cy="190" r="12"/><text x="560" y="226" text-anchor="middle" stroke="none">D6 Bug do CPF</text></a>
+          <a href="#d7"><circle cx="625" cy="190" r="12"/><text x="625" y="166" text-anchor="middle" stroke="none">D7 Status faltando</text></a>
+          <a href="#d8"><circle cx="690" cy="190" r="12"/><text x="690" y="226" text-anchor="middle" stroke="none">D8 cnpj × chave</text></a>
+          <a href="#d9"><circle cx="755" cy="190" r="12"/><text x="752" y="166" text-anchor="middle" stroke="none">D9 required impossível</text></a>
+          <a href="#d10"><circle cx="870" cy="130" r="12"/><text x="862" y="106" text-anchor="middle" stroke="none">D10 Testes</text></a>
+          <a href="#d11"><circle cx="960" cy="130" r="12" stroke-dasharray="4 4"/><text x="955" y="166" text-anchor="middle" stroke="none">D11 Fora</text></a>
+        </g>
+      </svg>
+    </div>
+    <p class="dica">No celular, arraste o mapa para o lado.</p>
+  </div>
+</header>
+
+<style>
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px;margin:26px 0 0;background:var(--line);border-block:1px solid var(--line)}
+.nums div{background:var(--bg);padding:18px 16px}
+.nums b{display:block;font-size:clamp(34px,4vw,46px);font-weight:800;line-height:1}
+.nums span{font-size:14px;color:var(--mute)}
+.nums .a b{color:var(--verm)}
+</style>
+<section class="w">
+  <div class="nums">
+    <div><b>11</b><span>decisões registradas</span></div>
+    <div class="a"><b>7</b><span>defeitos achados na spec oficial</span></div>
+    <div><b>14</b><span>padrões de CPF corrigidos em memória</span></div>
+    <div><b>54</b><span>testes, todos conferidos contra a spec</span></div>
+    <div><b>4</b><span>commits, um por etapa</span></div>
+  </div>
+</section>
+
+<style>
+.fase{--c:var(--azul);padding:46px 0 10px}
+.fase>.w>h2{font-size:clamp(28px,3.6vw,40px);font-weight:800;display:flex;gap:14px;align-items:center}
+.fase>.w>h2::before{content:"";width:18px;height:18px;border-radius:50%;background:var(--c);flex:none}
+.fase .lead{color:var(--mute);max-width:760px;margin:8px 0 0}
+.linha{border-left:10px solid var(--c);margin:22px 0 0 4px;padding:0 0 4px 30px}
+.est{position:relative;padding:0 0 30px}
+.est::before{content:"";position:absolute;left:-49px;top:2px;width:28px;height:28px;border-radius:50%;background:var(--bg);border:5px solid var(--ink)}
+.est h3{font-size:clamp(21px,2.4vw,26px);font-weight:800}
+.est h3 small{font-size:15px;color:var(--c);margin-right:8px;font-weight:800}
+.est p{max-width:760px;margin:8px 0 0}
+.par{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin:14px 0 0;max-width:1000px}
+.par div{background:var(--soft);border-radius:10px;padding:14px 16px;font-size:15.5px}
+.par div b{display:block;font-size:13px;color:var(--mute);margin-bottom:4px;font-weight:600}
+.par .bug{background:light-dark(#fdebea,#2a1312)}
+.par .bug b{color:var(--verm)}
+ul{margin:8px 0 0;padding-left:20px;max-width:760px}li{margin:4px 0}
+</style>
+
+<section class="fase" id="pesquisa" style="--c:var(--azul)">
+  <div class="w">
+    <h2>Pesquisa</h2>
+    <p class="lead">Antes de codar, achar um problema real que ainda não tinha dono.</p>
+    <div class="linha">
+      <article class="est" id="d1">
+        <h3><small>D1</small>O problema: testar Pix sem depender de banco</h3>
+        <p>Quem recebe Pix sempre percorre o mesmo caminho: criar a cobrança, mostrar o QR Code, receber o aviso (webhook), consultar e às vezes devolver. Para testar isso hoje, cada banco tem seu sandbox, com cadastro, certificado mTLS, instabilidade e <b>nenhum jeito de simular o pagamento</b> na hora que o teste precisa.</p>
+        <div class="par">
+          <div><b>O que a pesquisa mostrou</b>O <code>bacen-simulator</code> (108 estrelas) simula a mensageria interna do sistema financeiro, não a API de quem recebe. O mock do Asaas passa de 10 mil downloads: existe demanda, mas preso a um gateway só.</div>
+          <div><b>Descartadas por estarem saturadas</b>Validador de CNPJ alfanumérico, middleware de idempotência, outbox transacional e ferramentas de injeção de falhas. O cliente da calculadora da Receita e o banco de teste por template ficaram como opções 2 e 3.</div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="fase" id="fundacao" style="--c:var(--verde)">
+  <div class="w">
+    <h2>Fundação</h2>
+    <p class="lead">Duas escolhas que definiram todo o resto.</p>
+    <div class="linha">
+      <article class="est" id="d2">
+        <h3><small>D2</small>A especificação oficial é a fonte da verdade</h3>
+        <p>O arquivo oficial <code>bacen/pix-api</code> (v2.11.0-rc1: 10.093 linhas, 56 endpoints, 152 schemas, licença Apache 2.0) foi copiado sem alterações e é carregado quando o servidor sobe. Cada requisição é validada pelos schemas dele com a biblioteca ajv.</p>
+        <div class="par">
+          <div><b>Por quê</b>Escrever as regras à mão desatualiza e diverge. Com a spec como juiz, o que passa aqui passa no banco, inclusive os erros.</div>
+          <div><b>Como provei antes de seguir</b>Um teste rápido compilou os 11 schemas principais, e um valor inválido apontou exatamente o campo <code>/valor/original</code>.</div>
+        </div>
+      </article>
+      <article class="est" id="d3">
+        <h3><small>D3</small>Escopo: só o caminho que todo integrador percorre</h3>
+        <p>Entrou cobrança imediata → pagamento → webhook → consulta → devolução. Ficaram fora a cobrança com vencimento (<code>cobv</code>), os lotes, o Pix Automático e o mTLS.</p>
+        <div class="par">
+          <div><b>Por quê</b>Um projeto pequeno que funciona inteiro atrai mais que um grande pela metade. A arquitetura aceita o resto depois.</div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="fase" id="lendo" style="--c:var(--ambar)">
+  <div class="w">
+    <h2>Lendo a spec de perto</h2>
+    <p class="lead">Ler com atenção já mostrou que nem o exemplo oficial obedece ao schema oficial.</p>
+    <div class="linha">
+      <article class="est" id="d4">
+        <h3><small>D4</small>As primeiras inconsistências</h3>
+        <div class="par">
+          <div class="bug"><b>Defeito 1</b>O exemplo oficial de cobrança falha no próprio schema: falta <code>criacao</code> no <code>loc</code>, e <code>location</code> vem sem <code>https://</code>, embora o schema exija formato URI.</div>
+          <div class="bug"><b>Defeito 2</b>Os padrões não são ancorados: a regra de valor aceitaria <code>abc10.00xyz</code>.</div>
+          <div><b>Decisão</b>Seguir o comportamento real dos bancos (location sem esquema) e validar dinheiro com regex ancorada, como um banco faria.</div>
+        </div>
+      </article>
+      <article class="est" id="d5">
+        <h3><small>D5</small>Detalhes que viraram comportamento</h3>
+        <ul>
+          <li>Erros no padrão RFC 7807, com <code>type</code> do Banco Central e lista de <code>violacoes</code>: você escreve o mesmo tratamento de erro de produção.</li>
+          <li>O webhook é chamado em <code>{sua URL}/pix</code>, não na URL pura. Erro clássico de integração, reproduzido de propósito.</li>
+          <li>Expirar não muda o status: a cobrança continua <code>ATIVA</code>, só deixa de aceitar pagamento.</li>
+          <li>Devolução é assíncrona: nasce <code>EM_PROCESSAMENTO</code> e termina <code>DEVOLVIDO</code> ou <code>NAO_REALIZADO</code>, com webhook.</li>
+          <li>O QR Code aponta para uma URL que devolve o payload assinado (JWS).</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+.fluxo{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px;max-width:1100px;list-style:none;padding:0}
+.fluxo li{flex:1 1 150px;background:var(--soft);border-radius:10px;padding:12px 14px;font-size:14.5px;margin:0;border-top:6px solid var(--verm)}
+.fluxo li b{display:block;font-size:15px}
+</style>
+<section class="fase" id="bugs" style="--c:var(--verm)">
+  <div class="w">
+    <h2>Os testes acharam bugs na spec</h2>
+    <p class="lead">O teste de contrato não escolhe qual schema usar: pergunta à spec o que aquela rota deve devolver naquele status. Foi assim que os defeitos apareceram sozinhos.</p>
+    <ol class="fluxo">
+      <li><b>1. O teste chama</b><code>PUT /cob/{txid}</code></li>
+      <li><b>2. O emulador responde</b>status 201 e um JSON</li>
+      <li><b>3. A spec é consultada</b>“201 nesta rota = <code>CobGerada</code>”</li>
+      <li><b>4. O ajv confere</b>cada campo contra o schema</li>
+      <li><b>5. Desvio declarado?</b>só os de <code>test/contrato.ts</code> passam</li>
+    </ol>
+    <div class="linha">
+      <article class="est" id="d6">
+        <h3><small>D6</small>O bug do CPF: nenhum CPF válido passava</h3>
+        <p>Uma cobrança válida com devedor pessoa física foi recusada. A causa: o CPF está escrito como <code>"/^\d{11}$/"</code>, com as barras do JavaScript dentro do texto. Em JSON Schema as barras viram caracteres obrigatórios.</p>
+        <div class="par">
+          <div class="bug"><b>Defeito 3</b>14 ocorrências na spec (CPF e código de município).</div>
+          <div><b>Decisão</b>O arquivo oficial fica intacto; ao carregar, <code>corrigirPadroes()</code> tira as barras em memória. Um teste garante que só padrões <code>/.../</code> são tocados.</div>
+        </div>
+      </article>
+      <article class="est" id="d7">
+        <h3><small>D7</small>Status que a spec esquece de documentar</h3>
+        <div class="par">
+          <div><b>Erro meu, corrigido</b><code>PUT /webhook</code> deve devolver 200; eu tinha feito 204 (que é do <code>DELETE</code>). O teste pegou.</div>
+          <div class="bug"><b>Defeito 4</b>As listagens <code>GET /cob</code>, <code>/pix</code> e <code>/webhook</code> não documentam o 400, mas o catálogo de erros da própria spec define <code>CobConsultaInvalida</code>. Decisão: devolver 400 como os bancos e aceitar no contrato se o corpo seguir <code>Problema</code>.</div>
+          <div><b>Autenticação</b>Sem token: 401, como manda o OAuth2. Token sem o escopo da operação: 403 <code>AcessoNegado</code>.</div>
+        </div>
+      </article>
+      <article class="est" id="d8">
+        <h3><small>D8</small><code>cnpj</code> ou <code>chave</code>? Os dois</h3>
+        <div class="par">
+          <div class="bug"><b>Defeito 5</b>O schema do webhook exige <code>cnpj</code> (com descrição copiada de outro lugar); o exemplo oficial traz <code>chave</code>.</div>
+          <div><b>Decisão</b>Devolver os dois: <code>chave</code> como os bancos, e o <code>cnpj</code> do recebedor (configurável). Cumpre o schema sem desvio.</div>
+        </div>
+      </article>
+      <article class="est" id="d9">
+        <h3><small>D9</small>Dois campos obrigatórios impossíveis</h3>
+        <div class="par">
+          <div class="bug"><b>Defeito 6</b>A lista de cobranças exige <code>idCob</code>, campo que não é definido em lugar nenhum da spec.</div>
+          <div class="bug"><b>Defeito 7</b>A lista de Pix exige <code>cobs</code>, mas a propriedade (e o exemplo) se chama <code>pix</code>. Copiar e colar.</div>
+          <div><b>Decisão</b>Não inventar campo sem significado. Seguir o exemplo oficial e declarar a exceção. <b>Regra geral:</b> todo desvio mora num único arquivo; se o Banco Central corrigir, apaga a linha e o teste volta a cobrar.</div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+.bars{margin:14px 0 0;max-width:760px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:10px;align-items:center;margin:8px 0}
+.bar span{font-size:14.5px}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--teal);margin-top:4px}
+.bar b{text-align:right;font-size:18px}
+</style>
+<section class="fase" id="prova" style="--c:var(--teal)">
+  <div class="w">
+    <h2>Prova</h2>
+    <p class="lead">Testar como o mundo real testaria, não só caminhos felizes.</p>
+    <div class="linha">
+      <article class="est" id="d10">
+        <h3><small>D10</small>Como os 54 testes foram montados</h3>
+        <div class="bars">
+          <div class="bar"><span>Integração com contrato: cada resposta conferida contra a spec<i style="width:58%"></i></span><b>32</b></div>
+          <div class="bar"><span>Unidade: CRC16, BR Code, ids, centavos, relógio, correção do CPF<i style="width:31%"></i></span><b>17</b></div>
+          <div class="bar"><span>Webhook com servidor HTTP de verdade<i style="width:9%"></i></span><b>5</b></div>
+        </div>
+        <ul>
+          <li>O CRC16 bate com o vetor padrão do algoritmo: <code>"123456789"</code> → <code>29B1</code>; um QR adulterado é detectado.</li>
+          <li>O receptor de webhook responde 500 e 503 de propósito: o emulador tenta de novo, registra cada tentativa e desiste no limite. O corpo recebido é validado contra o schema oficial do callback.</li>
+          <li>Sem Docker no ambiente, as camadas da imagem foram reproduzidas numa pasta limpa, e o servidor subiu só com o que a imagem copia (20 MB). O CI constrói a imagem real.</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="fase" id="limites" style="--c:var(--cinza)">
+  <div class="w">
+    <h2>Limites, de propósito</h2>
+    <div class="linha" style="border-left-style:dotted">
+      <article class="est" id="d11">
+        <h3><small>D11</small>O que ficou de fora e por quê</h3>
+        <ul>
+          <li><b>mTLS:</b> localmente só atrapalha. O OAuth2 com escopos ficou, porque erro de escopo é comum na vida real.</li>
+          <li><b>Persistência:</b> tudo em memória; teste quer estado limpo, e <code>POST /_sim/reset</code> zera sem reiniciar.</li>
+          <li><b>cobv, lotes, Pix Automático:</b> próximos passos naturais, quando o fluxo básico tiver usuários.</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+footer{margin-top:30px;padding:34px 0 46px;background:var(--ink);color:var(--bg)}
+footer h2{font-size:clamp(24px,3vw,32px);font-weight:800}
+footer p{max-width:760px;margin:10px 0 0;opacity:.85}
+footer code{background:transparent;border:1px solid currentColor}
+</style>
+<footer>
+  <div class="w">
+    <h2>A lição do caminho: deixe uma fonte externa ser o juiz</h2>
+    <p>O emulador não precisa “achar” que está certo. Ele é conferido contra o documento do Banco Central, e onde o documento erra, a divergência fica escrita, explicada e com prazo de validade. Os defeitos 3, 6 e 7 viram boas issues no repositório <code>bacen/pix-api</code>.</p>
+    <p style="font-size:14px">Fonte: <code>docs/DECISOES.md</code> do projeto Pix Local · spec © Banco Central do Brasil, Apache 2.0.</p>
+  </div>
+</footer>
+
+</body>
+</html>
