@@ -19,7 +19,7 @@ Levantamento de 26/12/2026. Critério para virar perfil: a instituição oferece
 |---|---|
 | Banco do Brasil | Portal não entrega texto nem a um navegador automatizado (pesquisa em `bb.json`, confiança baixa) |
 | Sicoob | Portal bloqueado a partir do ambiente de pesquisa (`sicoob.json`, confiança baixa) |
-| Santander | Documentação liberada só por solicitação no Portal do Desenvolvedor |
+| Santander | API Pix no padrão BACEN, mas a especificação só aparece para empresas com contrato (adesão no Portal do Desenvolvedor) |
 | Itaú | Nenhuma documentação pública da API Pix encontrada |
 | C6 Bank | Credenciais e documentação depois de cadastro no portal |
 | BTG Pactual | developer.btgpactual.com (a conferir) |
@@ -27,6 +27,8 @@ Levantamento de 26/12/2026. Critério para virar perfil: a instituição oferece
 Para estes, o caminho é alguém com acesso abrir a documentação e colar os trechos no formato de `FORMATO.md`.
 
 ## Fora do escopo
+
+- **Nubank (Nu Empresas)**: oferece Pix Cobrança pelo app e link de pagamento, mas não há API pública para terceiros.
 
 - **Asaas** (e outros gateways com API própria): a API de Pix não segue o padrão /cob do BACEN. Daria outro tipo de emulador.
 - **Unicred**: relato antigo de que não oferecia API Pix (conferir antes de descartar de vez).
