@@ -1,6 +1,6 @@
 {
   "name": "pix-local",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Emulador local da API Pix (padrão Banco Central) para desenvolvimento e testes: cobranças, QR Code, webhooks e devoluções sem sandbox de banco.",
   "license": "MIT",
   "author": "Enzo Hideki",

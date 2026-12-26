@@ -158,3 +158,29 @@ Em JSON Schema, `pattern` não é ancorado: basta o padrão aparecer em algum tr
 Talvez seja intencional (cada PSP valida por conta própria), mas validadores e geradores de código que confiam na spec deixam passar valores malformados.
 
 **Sugestão:** ancorar os padrões de formato fechado, ex.: `"^\\d{1,10}\\.\\d{2}$"`, como já acontece em outros campos (`^[0-9A-Z]{14}$` no CNPJ).
+
+---
+
+## Issue 8 (média)
+
+**Título:** `DadosRecebedor` exige `logradouro`, `cidade`, `uf` e `cep` na raiz da cobrança, e não dentro de `recebedor`
+
+**Corpo:**
+
+Na 2.11.0, o schema `DadosRecebedor` tem:
+
+```yaml
+DadosRecebedor:
+  type: object
+  required: ["logradouro", "cidade", "uf", "cep"]
+  properties:
+    recebedor:
+      ...
+      allOf:
+        - required: ["logradouro", "cidade", "uf", "cep"]
+        - $ref: '#/components/schemas/DadosComplementaresPessoa'
+```
+
+O `required` de fora fica no objeto que **contém** `recebedor`. Como `CobVGerada`, `CobVCompleta` e `CobVPayload` incluem `DadosRecebedor`, elas passam a exigir endereço solto na raiz da cobrança. Nenhum exemplo oficial faz isso; os exemplos com endereço (`cobResponse4`, `cobPayload2`, `cobPayload5`) o colocam dentro de `recebedor`.
+
+**Sugestão:** remover o `required` externo de `DadosRecebedor`, mantendo só o que já está dentro de `recebedor`.

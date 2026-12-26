@@ -138,3 +138,42 @@ O resultado mostrou por que a regra importa: os portais do Inter, do BB e do Sic
 ## D16. Spec atualizada para a 2.11.0 final
 
 A versão final saiu em 18/12/2026. Trocamos a cópia em `spec/` pela final e os 76 testes passaram sem mudança: os defeitos de D4 a D9 continuam lá (conferido ao preparar as issues), então os desvios declarados seguem valendo.
+
+---
+
+## D17. Cobrança com vencimento: o cálculo e as suposições
+
+O valor final segue o Manual de Padrões para Iniciação do Pix, Anexo III, seção 4: `Vf = Vo − Va − Vd + Vj + Vm`, com abatimento primeiro (desconto, juros e multa usam `Vo − Va` como base), valores truncados em centavos e o fator de juros truncado em 6 casas. Contas em `BigInt`, para não perder centavos.
+
+Três suposições, declaradas aqui porque o material oficial não fechou a questão:
+
+- **Fator de juros.** A extração do PDF deixou ilegível a expressão do fator na equação 11; o texto diz que `n` vale 1, 30 ou 360 (dias corridos) e 1, 21 ou 252 (dias úteis). Lemos como juros simples: `fator = percentual / 100 / n`.
+- **Dias úteis.** Sem o código do município, o manual manda ignorar feriados estaduais e municipais. Ficam os nacionais e os dias sem expediente bancário (Carnaval, Sexta-feira Santa, Corpus Christi, calculados a partir da Páscoa), mais 20/11 a partir de 2024.
+- **Validade.** O exemplo da própria spec (vence 25/12/2020, validade 10: 05/01/2021 já é inválido) mostra que a validade conta da data informada, e só o resultado é prorrogado. Um teste nosso usava a data prorrogada e falhou contra esse exemplo; corrigimos o código, não o teste.
+
+O payload (`GET /qr/cobv/{token}?DPP=`) segue a regra do manual: sem DPP, usa o vencimento se ainda não venceu e a data da consulta se já venceu.
+
+## D18. Oitavo defeito da spec: endereço do recebedor na raiz
+
+O schema `DadosRecebedor` declara `required: ["logradouro", "cidade", "uf", "cep"]` no objeto que contém `recebedor`, e não dentro dele. Assim, `CobVGerada`, `CobVCompleta` e `CobVPayload` exigem endereço solto na raiz. Nenhum exemplo oficial faz isso; os que têm endereço o põem dentro de `recebedor`. Seguimos os exemplos e declaramos o desvio em `test/contrato.ts`. Rascunho de issue em `docs/issues-bacen.md`.
+
+## D19. Perfis da v0.2: o que entrou e o que ficou de fora
+
+Seis agentes pesquisaram Sicredi, Bradesco, Banrisul, Ailos, Cielo e Banco do Nordeste. A regra de D13 decidiu sozinha:
+
+| Banco | Achados oficiais (alta) | Resultado |
+|---|---|---|
+| Sicredi | 19 | perfil `sicredi` |
+| Bradesco | 17 | perfil `bradesco` |
+| Cielo | 15 | perfil `cielo` |
+| Banco do Nordeste | 4 | pendente: portal bloqueado, só o limite de 100 chamadas/hora confirmado |
+| Banrisul | 4 | pendente: documentação técnica só para quem tem conta |
+| Ailos | 1 | pendente: nenhum PDF oficial legível |
+
+Dois cuidados que valeram a pena: a "referência" pública do Sicredi é a OpenAPI do BACEN sem adaptação (não serve de fonte de diferenças), e o manual antigo da Cielo avisa que foi substituído por docs.cielo.com.br, que passou a ser a fonte principal.
+
+## D20. Realismo da v0.3
+
+- **Limites de requisição** (`PIX_LOCAL_LIMITES=on`): janela deslizante por rota+método, usando o relógio real (limite é sobre o ritmo do seu sistema, não sobre a data das cobranças). No Inter, o portal mostra dois números por rota; conferido no HTML que o primeiro é PRODUÇÃO e o segundo SANDBOX, e o sandbox vale com `PIX_LOCAL_HOMOLOGACAO=on`. O corpo do 429 não é documentado por nenhum banco: usamos RFC 7807 com o tipo `LimiteDeRequisicoes`.
+- **Caos no webhook** (`PIX_LOCAL_CAOS` ou `PUT /_sim/caos`): atraso fixo, duplicação com probabilidade e espera aleatória que inverte a ordem. São os três jeitos mais comuns de um webhook real quebrar um sistema que assume "chega uma vez, na ordem".
+- **gnExtras (Efí) e telefone sem "+" (Inter)**: só emulados no que a documentação mostra; como o gnExtras não tem regra documentada de quando aparece, ele só vem quando o pagamento simulado informa o pagador.

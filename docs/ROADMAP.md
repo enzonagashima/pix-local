@@ -11,9 +11,9 @@ O produto funciona, tem um diferencial real (perfis de banco com fonte oficial) 
 | Área | Estado |
 |---|---|
 | Núcleo da API Pix | `/cob`, `/pix`, devolução, `/webhook`, OAuth2 com escopos, BR Code com CRC16, payload JWS, painel, simulação (pagar, relógio, reset) |
-| Fidelidade à spec | Toda resposta validada contra o OpenAPI oficial; 7 defeitos da spec documentados (D4 a D9) |
-| Perfis de banco | `bacen`, `efi`, `inter`, cada diferença com link da doc oficial |
-| Testes | 76 (unidade, contrato, webhook HTTP real, perfis) |
+| Fidelidade à spec | Toda resposta validada contra o OpenAPI oficial; 8 defeitos da spec documentados (D4 a D9, D18) |
+| Perfis de banco | `bacen`, `efi`, `inter`, `bradesco`, `sicredi`, `cielo`, cada diferença com link da doc oficial |
+| Testes | 121 (unidade, contrato, webhook HTTP real, perfis, limites, caos, cobv) |
 | Código | ~1.900 linhas em `src/`, ~950 em `test/`, 12 commits locais |
 | Documentação | README, diário com 15 decisões, página HTML do caminho das decisões, pesquisa de 4 bancos, lista de candidatos |
 | Comunidade | Comentário na issue do CPF, issue + PR de uma linha (`cobs` → `pix`) abertos no `bacen/pix-api` |
@@ -33,19 +33,21 @@ O produto funciona, tem um diferencial real (perfis de banco com fonte oficial) 
 - [ ] Post no LinkedIn contando o método (rascunho pronto, falta publicar)
 
 ### v0.2: mais bancos
-- [ ] Bradesco, Sicredi e Banrisul (doc oficial pública; mesmo processo de um agente por banco)
-- [ ] Ailos, Cielo, Banco do Nordeste
+- [x] Bradesco e Sicredi viraram perfis; Banrisul ficou pendente (doc só para clientes) (D19)
+- [x] Cielo virou perfil; Ailos e Banco do Nordeste pendentes (D19)
 - [ ] BB e Sicoob se alguém com acesso colar a doc
 - [x] Atualizar a spec da 2.11.0-rc1 para a 2.11.0 final (D16)
 
 ### v0.3: realismo
-- [ ] Limites de taxa por perfil (`PIX_LOCAL_LIMITES=on`, resposta 429)
-- [ ] `gnExtras` da Efí no webhook; chave telefone sem "+" no Inter
-- [ ] Cobrança com vencimento (`cobv`), o próximo fluxo mais usado
-- [ ] Cenários de caos: webhook atrasado, duplicado, fora de ordem
+- [x] Limites de taxa por perfil (`PIX_LOCAL_LIMITES=on`, resposta 429) (D20)
+- [x] `gnExtras` da Efí no webhook; chave telefone sem "+" no Inter (D20)
+- [x] Cobrança com vencimento (`cobv`), com o cálculo do Manual de Padrões (D17)
+- [x] Cenários de caos: webhook atrasado, duplicado, fora de ordem (D20)
 
 ### Depois
-- Pacote npm (`npx pix-local`) para quem não usa Docker
+- [ ] Pacote npm (`npx pix-local`): `package.json` pronto (bin, files); falta publicar com a conta npm
+- [ ] Lotes de `cobv` (`/lotecobv`)
+- [ ] Perfis pendentes (BB, Sicoob, Banrisul, Ailos, Banco do Nordeste) quando houver acesso à documentação
 - Pix Automático (`rec`/`cobr`), que está crescendo
 - Site de documentação a partir do README e do diário
 

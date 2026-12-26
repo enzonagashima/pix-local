@@ -31,6 +31,7 @@ O Pix Local implementa esse caminho seguindo a **especificação oficial do BACE
 |---|---|---|
 | Autenticação | `POST /oauth/token` | OAuth2 `client_credentials`, escopos por operação (`cob.write`, `pix.read`...) |
 | Cobrança imediata | `PUT/PATCH/GET /cob/{txid}`, `POST /cob`, `GET /cob` | revisões, remoção, filtros e paginação |
+| Cobrança com vencimento | `PUT/PATCH/GET /cobv/{txid}`, `GET /cobv`, `GET /qr/cobv/{token}?DPP=` | juros (8 modalidades), multa, desconto e abatimento calculados pelo Manual de Padrões; dias úteis com feriados nacionais |
 | Pix recebidos | `GET /pix/{e2eid}`, `GET /pix` | EndToEndId no formato real (`E` + ISPB + data + 11) |
 | Devolução | `PUT/GET /pix/{e2eid}/devolucao/{id}` | assíncrona, limite pelo valor do Pix, janela de 90 dias |
 | Webhook | `PUT/GET/DELETE /webhook/{chave}`, `GET /webhook` | entrega em `{url}/pix` com novas tentativas |
@@ -41,6 +42,8 @@ O Pix Local implementa esse caminho seguindo a **especificação oficial do BACE
 | Rota | Para quê |
 |---|---|
 | `POST /_sim/cob/{txid}/pagar` | o "cliente" paga; aceita `{ "valor": "10.00", "infoPagador": "..." }` |
+| `POST /_sim/cobv/{txid}/pagar` | paga a cobrança com vencimento numa data: `{ "data": "2027-01-20" }`, cobrando juros e multa dessa data |
+| `PUT /_sim/caos` | `{ "atrasoMs": 2000, "duplicar": 0.3, "desordemMs": 5000 }`: webhook atrasado, duplicado ou fora de ordem |
 | `POST /_sim/relogio/avancar` | `{ "segundos": 86400 }` para testar expiração e prazos |
 | `GET /_sim/webhooks` | cada entrega, com status e erro de cada tentativa |
 | `POST /_sim/reset` | zera tudo entre um teste e outro |
@@ -82,8 +85,10 @@ await svc.aguardar();  // espera webhooks e devoluções terminarem
 | Variável | Padrão | |
 |---|---|---|
 | `PORT` | `8080` | |
-| `PIX_LOCAL_PERFIL` | `bacen` | banco emulado: `bacen`, `efi` ou `inter` |
+| `PIX_LOCAL_PERFIL` | `bacen` | banco emulado: `bacen`, `efi`, `inter`, `bradesco`, `sicredi` ou `cielo` |
 | `PIX_LOCAL_HOMOLOGACAO` | desligado | `on` liga os comportamentos do sandbox do banco |
+| `PIX_LOCAL_LIMITES` | desligado | `on` aplica os limites de requisição documentados pelo banco (429 com `Retry-After`) |
+| `PIX_LOCAL_CAOS` | sem caos | ex.: `atraso=2000,duplicar=0.3,desordem=5000` |
 | `PIX_LOCAL_PUBLIC_HOST` | `localhost:8080` | vai no QR Code e no campo `location` |
 | `PIX_LOCAL_CHAVES` | e-mail, telefone e EVP de exemplo | chaves "do recebedor", separadas por vírgula |
 | `PIX_LOCAL_CLIENT_ID` / `PIX_LOCAL_CLIENT_SECRET` | `pix-local` / `pix-local` | |
@@ -103,10 +108,13 @@ PIX_LOCAL_PERFIL=inter PIX_LOCAL_HOMOLOGACAO=on npx tsx src/cli.ts
 | Perfil | Rotas | Token | Diferenças emuladas |
 |---|---|---|---|
 | `bacen` (padrão) | `/cob`, `/pix`... | `/oauth/token` | nenhuma: a spec oficial |
-| `efi` | `/v2/...` | `/oauth/token` (Basic + JSON) | escopos `gn.*`, webhook com `?ignorar=`, 9 reenvios (0, 5, 5, 5, 10, 20, 40, 80, 160 min), `GET /v2/loc/{id}/qrcode`, homologação paga sozinha até R$ 10,00 |
-| `inter` | `/pix/v2/...` | `/oauth/v2/token` (`scope` obrigatório) | `x-conta-corrente`, webhook só https e cadastro 204, 4 reenvios (20, 30, 60, 120 min), consulta e reenvio de callbacks, rotas de pagamento do sandbox |
+| `efi` | `/v2/...` | `/oauth/token` (Basic + JSON) | escopos `gn.*`, webhook com `?ignorar=` e `gnExtras`, 500 req/s, 9 reenvios (0, 5, 5, 5, 10, 20, 40, 80, 160 min), `GET /v2/loc/{id}/qrcode`, homologação paga sozinha até R$ 10,00 |
+| `inter` | `/pix/v2/...` | `/oauth/v2/token` (`scope` obrigatório) | `x-conta-corrente`, webhook só https e cadastro 204, telefone sem "+", 4 reenvios (20, 30, 60, 120 min), consulta e reenvio de callbacks, rotas de pagamento do sandbox, limites por rota (produção e sandbox) |
+| `bradesco` | `/v2/...` | `/oauth/token` | `correlationId` nos erros, txid repetido = 412/4001, PATCH não muda devedor, `GET /pix` vazio = 404, `PUT /v2/cob-emv/{txid}` com QR em PNG |
+| `sicredi` | `/api/v2/...` | `/oauth/token` (com `jti`) | escopo negado = 400, webhook só `https` na porta 443, `correlationId` nos erros |
+| `cielo` | `/cielo-pix/v1/...` | `/v2/oauth/access-token` (201) | webhook sem `/pix`, erros sem `violacoes`, sem `/cobv` |
 
-Cada diferença tem o link da documentação oficial do banco: veja em `GET /_sim/perfil` ou no painel. Nos reenvios, 1 minuto do banco vira 1 segundo no emulador. Banco do Brasil e Sicoob estão em pesquisa ([pesquisa/README.md](pesquisa/README.md)).
+Cada diferença tem o link da documentação oficial do banco: veja em `GET /_sim/perfil` ou no painel. Nos reenvios, 1 minuto do banco vira 1 segundo no emulador. Banco do Brasil, Sicoob, Banrisul, Ailos e Banco do Nordeste estão em pesquisa: sem documentação oficial legível, não viram perfil ([pesquisa/README.md](pesquisa/README.md)).
 
 ## Fiel à spec, e honesto onde ela erra
 
@@ -115,19 +123,22 @@ Os testes de contrato conferem **cada resposta** contra o que a spec oficial dec
 - o padrão de CPF está escrito com barras de JavaScript (`"/^\d{11}$/"`), o que faz **nenhum CPF válido** passar no schema;
 - `PixConsultados` exige uma propriedade `cobs` que não existe;
 - `CobsConsultadas` exige um campo `idCob` que não é definido em lugar nenhum;
-- o exemplo oficial de cobrança não passa no próprio schema.
+- o exemplo oficial de cobrança não passa no próprio schema;
+- `DadosRecebedor` exige o endereço na raiz da cobrança com vencimento, e não dentro de `recebedor`.
+
+São 8 defeitos ao todo. Alguns já foram reportados no repositório `bacen/pix-api`.
 
 Cada divergência está explicada em **[docs/DECISOES.md](docs/DECISOES.md)** e declarada num único arquivo (`test/contrato.ts`). O diário também conta o raciocínio por trás de cada escolha do projeto.
 
 ## Fora do escopo (por enquanto)
 
-mTLS, persistência em disco, `cobv` (cobrança com vencimento), lotes e Pix Automático. A arquitetura comporta todos; contribuições são bem-vindas.
+mTLS, persistência em disco, lotes de `cobv` e Pix Automático. A arquitetura comporta todos; contribuições são bem-vindas.
 
 ## Desenvolvimento
 
 ```bash
 npm install
-npm test          # 76 testes: unidade, contrato com a spec, webhook HTTP real e perfis de banco
+npm test          # 121 testes: unidade, contrato com a spec, webhook HTTP real, perfis, limites, caos e cobv
 npm run dev       # recarrega ao salvar
 ```
 
