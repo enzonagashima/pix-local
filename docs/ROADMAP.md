@@ -4,7 +4,7 @@ Revisão de 26/12/2026.
 
 ## Resumo
 
-O produto funciona e tem um diferencial real (perfis de banco com fonte oficial), mas **ainda não existe para ninguém além de nós**: o repositório não está no GitHub. O próximo passo mais valioso não é código, é publicar.
+O produto funciona, tem um diferencial real (perfis de banco com fonte oficial) e está público desde 26/12. Faltam os ajustes manuais da v0.1 (imagem pública, pin, tópicos, post) e então a v0.2: mais bancos.
 
 ## Onde estamos
 
@@ -17,24 +17,26 @@ O produto funciona e tem um diferencial real (perfis de banco com fonte oficial)
 | Código | ~1.900 linhas em `src/`, ~950 em `test/`, 12 commits locais |
 | Documentação | README, diário com 15 decisões, página HTML do caminho das decisões, pesquisa de 4 bancos, lista de candidatos |
 | Comunidade | Comentário na issue do CPF, issue + PR de uma linha (`cobs` → `pix`) abertos no `bacen/pix-api` |
-| Distribuição | **Nenhuma**: sem repositório público, sem imagem Docker publicada, sem pacote npm |
+| Distribuição | Repositório público e imagem no GHCR (falta torná-la pública); sem pacote npm |
 
 ## Onde queremos chegar
 
 **Meta:** ser a ferramenta que alguém instala na primeira hora de uma integração Pix, e o repositório que um recrutador abre e entende em 2 minutos.
 
 ### v0.1: lançar (próximo passo)
-- [ ] Criar `enzonagashima/pix-local` (público, vazio) e subir os commits
-- [ ] Ver o CI verde no GitHub (o job do Docker nunca rodou numa máquina com daemon)
-- [ ] Publicar a imagem no GitHub Container Registry, para `docker run ghcr.io/enzonagashima/pix-local`
-- [ ] Fixar o repositório no perfil e adicioná-lo à tabela de projetos do README do perfil
-- [ ] Post no LinkedIn contando o método (spec como juiz, defeitos achados, perfis de banco), com link para o repositório
+- [x] Criar `enzonagashima/pix-local` (público, vazio) e subir os commits (26/12)
+- [x] Ver o CI verde no GitHub: testes, contrato e a imagem Docker subindo de verdade (26/12)
+- [x] Publicar a imagem no GitHub Container Registry (workflow `publicar.yml`, a cada push na main)
+- [ ] Deixar o pacote da imagem público (configuração manual no GitHub)
+- [x] Adicionar o projeto ao README do perfil (texto, selo e tabela)
+- [ ] Fixar o repositório no perfil e adicionar os tópicos (manual no GitHub)
+- [ ] Post no LinkedIn contando o método (rascunho pronto, falta publicar)
 
 ### v0.2: mais bancos
 - [ ] Bradesco, Sicredi e Banrisul (doc oficial pública; mesmo processo de um agente por banco)
 - [ ] Ailos, Cielo, Banco do Nordeste
 - [ ] BB e Sicoob se alguém com acesso colar a doc
-- [ ] Atualizar a spec da 2.11.0-rc1 para a 2.11.0 final
+- [x] Atualizar a spec da 2.11.0-rc1 para a 2.11.0 final (D16)
 
 ### v0.3: realismo
 - [ ] Limites de taxa por perfil (`PIX_LOCAL_LIMITES=on`, resposta 429)
