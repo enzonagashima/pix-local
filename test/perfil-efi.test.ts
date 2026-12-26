@@ -108,3 +108,22 @@ describe('perfil Efí', () => {
     for (const m of perfil.manias) expect(m.fonte).toMatch(/^https:\/\/dev\.efipay\.com\.br\//);
   });
 });
+
+describe('perfil Efí: gnExtras', () => {
+  it('inclui gnExtras.pagador com CPF mascarado quando o pagamento informa o pagador', async () => {
+    const pix = buildApp({ perfil: 'efi', devolucaoDelayMs: 5 });
+    abertos.push(pix.app);
+    const destino = await receptor();
+    pix.store.webhooks.set(CHAVE, { chave: CHAVE, webhookUrl: `${destino.base}/h?ignorar=`, criacao: new Date().toISOString() });
+    pix.svc.criarCob(cobValida(), TXID);
+    pix.svc.pagar(TXID, { pagador: { nome: 'Gorbadoc Oldbuck', cpf: '12345678909', codigoBanco: '00416968' } });
+    await pix.svc.aguardar();
+    const corpo = pix.store.entregas[0]!.corpo as { pix: { gnExtras?: unknown }[] };
+    expect(corpo.pix[0]!.gnExtras).toEqual({ pagador: { nome: 'Gorbadoc Oldbuck', cpf: '***.456.789-**', codigoBanco: '00416968' } });
+
+    pix.svc.criarCob(cobValida(), 'semPagadorabcdefghijklmnopq');
+    pix.svc.pagar('semPagadorabcdefghijklmnopq');
+    await pix.svc.aguardar();
+    expect((pix.store.entregas[0]!.corpo as { pix: object[] }).pix[0]).not.toHaveProperty('gnExtras');
+  });
+});

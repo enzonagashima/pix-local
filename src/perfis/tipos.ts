@@ -3,7 +3,7 @@ import type { Auth } from '../auth.js';
 import type { PixProblem } from '../errors.js';
 import type { PixService } from '../pix-service.js';
 import type { Config } from '../config.js';
-import type { Store } from '../store.js';
+import type { PixRecebido, Store } from '../store.js';
 import type { WebhookDispatcher } from '../webhooks.js';
 import type { Violacao } from '../spec.js';
 
@@ -95,6 +95,13 @@ export interface PerfilBanco {
     /** Cobranças até este valor são pagas sozinhas logo depois de criadas. */
     pagarAutomaticamenteAte?: string;
   };
+  /** Ajusta cada Pix no corpo da notificação do webhook (ex.: gnExtras da Efí). */
+  ajustarPixNotificado?(pix: Record<string, unknown>, original: PixRecebido): Record<string, unknown>;
+  /**
+   * Regra do banco para a chave no caminho de /webhook/{chave}. Devolve a chave como o emulador
+   * a guarda, ou lança erro (ex.: Inter pede telefone sem "+").
+   */
+  chaveDoWebhook?(chave: string): string;
   /** Campos que o banco acrescenta às respostas de cobrança. */
   ajustarCob?(cob: Record<string, unknown>): Record<string, unknown>;
 }

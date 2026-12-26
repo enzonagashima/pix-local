@@ -16,7 +16,7 @@ import {
 } from './ids.js';
 import { fromCents, toCents } from './money.js';
 import { schema, toViolacoes, type Violacao } from './spec.js';
-import type { Cob, CobStatus, Devolucao, Loc, PixRecebido, Store, Webhook } from './store.js';
+import type { Cob, CobStatus, Devolucao, Loc, Pagador, PixRecebido, Store, Webhook } from './store.js';
 import type { WebhookDispatcher } from './webhooks.js';
 
 const DIA_MS = 24 * 60 * 60 * 1000;
@@ -215,7 +215,7 @@ export class PixService {
 
   // ---------------------------------------------------------------- Simulação de pagamento
 
-  pagar(txid: string, body: { valor?: string; infoPagador?: string } = {}): PixRecebido {
+  pagar(txid: string, body: { valor?: string; infoPagador?: string; pagador?: Pagador } = {}): PixRecebido {
     const cob = this.cobOuErro(txid);
     if (cob.status !== 'ATIVA') {
       throw Problemas.simulacao(409, 'CobNaoAtiva', `A cobrança está ${cob.status} e não pode receber pagamento.`);
@@ -242,12 +242,13 @@ export class PixService {
       chave: cob.chave,
       horario: this.clock.now().toISOString(),
       ...(body.infoPagador && { infoPagador: body.infoPagador }),
+      ...(body.pagador && { pagador: body.pagador }),
       devolucoes: [],
     };
     this.store.pix.set(pix.endToEndId, pix);
     cob.pix.push(pix.endToEndId);
     cob.status = 'CONCLUIDA';
-    this.webhooks.notificar(cob.chave, { pix: [this.pixJson(pix)] });
+    this.webhooks.notificar(cob.chave, this.corpoWebhook(pix));
     return pix;
   }
 
@@ -358,7 +359,7 @@ export class PixService {
           devolucao.status = 'DEVOLVIDO';
           devolucao.horario.liquidacao = this.clock.now().toISOString();
         }
-        if (pix.txid) this.webhooks.notificar(pix.chave, { pix: [this.pixJson(pix)] });
+        if (pix.txid) this.webhooks.notificar(pix.chave, this.corpoWebhook(pix));
         resolve();
       }, this.config.devolucaoDelayMs);
     }).finally(() => this.devolucoesPendentes.delete(tarefa));
@@ -367,7 +368,8 @@ export class PixService {
 
   // ---------------------------------------------------------------- Webhooks
 
-  configurarWebhook(chave: string, body: unknown, cabecalhos: Record<string, string | string[] | undefined> = {}): Webhook {
+  configurarWebhook(chaveInformada: string, body: unknown, cabecalhos: Record<string, string | string[] | undefined> = {}): Webhook {
+    const chave = this.chaveWebhook(chaveInformada);
     const violacoes = validarSchema('WebhookSolicitado', body, 'webhook');
     if (!this.config.chaves.includes(chave)) {
       violacoes.push(violacao('chave', 'O parâmetro {chave} não corresponde a uma chave DICT pertencente a este usuário recebedor.'));
@@ -391,7 +393,7 @@ export class PixService {
   }
 
   consultarWebhook(chave: string) {
-    const webhook = this.store.webhooks.get(chave);
+    const webhook = this.store.webhooks.get(this.chaveWebhook(chave));
     if (!webhook) throw Problemas.webhookNaoEncontrado();
     return this.webhookJson(webhook);
   }
@@ -402,7 +404,7 @@ export class PixService {
   }
 
   removerWebhook(chave: string): void {
-    if (!this.store.webhooks.delete(chave)) throw Problemas.webhookNaoEncontrado();
+    if (!this.store.webhooks.delete(this.chaveWebhook(chave))) throw Problemas.webhookNaoEncontrado();
   }
 
   listarWebhooks(query: ListQuery) {
@@ -442,6 +444,16 @@ export class PixService {
   }
 
   // ---------------------------------------------------------------- Representações
+
+  /** Corpo da notificação: {pix: [...]} como na spec, com o ajuste do banco quando houver. */
+  corpoWebhook(pix: PixRecebido) {
+    const json = this.pixJson(pix);
+    return { pix: [this.perfil.ajustarPixNotificado ? this.perfil.ajustarPixNotificado(json, pix) : json] };
+  }
+
+  private chaveWebhook(chave: string): string {
+    return this.perfil.chaveDoWebhook ? this.perfil.chaveDoWebhook(chave) : chave;
+  }
 
   pixJson(pix: PixRecebido) {
     return {

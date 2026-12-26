@@ -118,3 +118,15 @@ describe('perfil Inter', () => {
     for (const m of perfil.manias) expect(m.fonte).toMatch(/^https:\/\/developers\.inter\.co\//);
   });
 });
+
+describe('perfil Inter: chave telefone no webhook', () => {
+  it('aceita telefone sem "+" e recusa com "+"', async () => {
+    const { app, auth } = await inter();
+    const semMais = await app.inject({ method: 'PUT', url: '/pix/v2/webhook/5511999999999', headers: auth, payload: { webhookUrl: 'https://meu.sistema/h' } });
+    expect(semMais.statusCode).toBe(204);
+    expect((await app.inject({ method: 'GET', url: '/pix/v2/webhook/5511999999999', headers: auth })).json().chave).toBe('+5511999999999');
+    const comMais = await app.inject({ method: 'PUT', url: '/pix/v2/webhook/%2B5511999999999', headers: auth, payload: { webhookUrl: 'https://meu.sistema/h' } });
+    expect(comMais.statusCode).toBe(400);
+    expect(comMais.json().violacoes[0].razao).toContain('"+"');
+  });
+});

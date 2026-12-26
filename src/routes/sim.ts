@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import type { Auth } from '../auth.js';
 import type { Clock } from '../clock.js';
 import type { PixService } from '../pix-service.js';
-import type { Store } from '../store.js';
+import type { Pagador, Store } from '../store.js';
 import type { LimitadorDeTaxa } from '../limites.js';
 import { PERFIS, type PerfilBanco } from '../perfis/index.js';
 import { Problemas } from '../errors.js';
@@ -30,7 +30,7 @@ export function simRoutes(app: FastifyInstance, deps: { svc: PixService; store: 
   app.get('/_sim/perfil', async () => descrever(perfil));
   app.get('/_sim/perfis', async () => Object.values(PERFIS).map(descrever));
 
-  app.post<{ Params: { txid: string }; Body: { valor?: string; infoPagador?: string } | undefined }>(
+  app.post<{ Params: { txid: string }; Body: { valor?: string; infoPagador?: string; pagador?: Pagador } | undefined }>(
     '/_sim/cob/:txid/pagar',
     async (req, reply) => reply.code(201).send(svc.pixJson(svc.pagar(req.params.txid, req.body ?? {}))),
   );

@@ -37,6 +37,14 @@ export interface Devolucao {
   motivo?: string;
 }
 
+export interface Pagador {
+  nome: string;
+  cpf?: string;
+  cnpj?: string;
+  /** ISPB da instituição do pagador. */
+  codigoBanco?: string;
+}
+
 export interface PixRecebido {
   endToEndId: string;
   txid?: string;
@@ -44,6 +52,8 @@ export interface PixRecebido {
   chave: string;
   horario: string;
   infoPagador?: string;
+  /** Quem pagou, quando a simulação informa (alguns bancos mandam isso no webhook). */
+  pagador?: Pagador;
   devolucoes: Devolucao[];
 }
 

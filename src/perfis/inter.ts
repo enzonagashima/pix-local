@@ -25,6 +25,7 @@ export const inter: PerfilBanco = {
     { aspecto: 'Token', descricao: 'POST /oauth/v2/token, com client_id e client_secret no formulário; o parâmetro scope é obrigatório e o token vale uma hora.', fonte: DOC_TOKEN },
     { aspecto: 'Conta corrente', descricao: 'Cabeçalho opcional x-conta-corrente, só números e sem zeros à esquerda; necessário só quando a aplicação tem mais de uma conta.', fonte: DOC_PIX },
     { aspecto: 'Webhook: cadastro', descricao: 'A webhookUrl precisa começar com https://, e o PUT /webhook/{chave} responde 204 (a spec documenta 200).', fonte: DOC_PIX },
+    { aspecto: 'Webhook: chave telefone', descricao: 'Em /webhook/{chave}, chave telefone vai sem o "+" (ex.: 5511999999999). Com "+" o emulador recusa.', fonte: DOC_PIX },
     { aspecto: 'Webhook: reenvio', descricao: 'Se o servidor falhar, até 4 novas tentativas com intervalos de 20, 30, 60 e 120 min. No emulador cada minuto vira 1 s.', fonte: DOC_PIX },
     { aspecto: 'Webhook: callbacks', descricao: 'GET /pix/v2/webhook/callbacks lista os envios (paginado, de 10 a 50 por página) e POST /pix/v2/webhook/callbacks/retry reenvia até 50 txids.', fonte: DOC_PIX },
     { aspecto: 'Limites', descricao: 'Com PIX_LOCAL_LIMITES=on: token 5/min; maioria das rotas 120/min em produção e 10/min no sandbox; webhook 10/min; pagamentos do sandbox 10/min; reenvio de callbacks 5/min. Estourou, responde 429 com Retry-After.', fonte: DOC_PIX },
@@ -53,6 +54,12 @@ export const inter: PerfilBanco = {
       url.startsWith('https://') ? [] : [violacao('webhook.webhookUrl', 'A URL do webhook deve iniciar obrigatoriamente com https://.')],
   },
   erros: bacen.erros,
+  chaveDoWebhook(chave) {
+    if (chave.startsWith('+')) {
+      throw Problemas.webhookOperacaoInvalida([violacao('chave', 'Em caso de chave telefone, não informe o caractere "+". Ex.: 5511999999999.')]);
+    }
+    return /^\d{12,13}$/.test(chave) ? `+${chave}` : chave; // telefone: 55 + DDD + número
+  },
   rotasExtras(api, { svc, store, auth, config, webhooks }) {
     api.addHook('onRequest', async (req) => {
       const conta = req.headers['x-conta-corrente'];
