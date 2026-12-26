@@ -36,7 +36,7 @@ export function buildApp(overrides: ConfigParcial = {}, opts: { logger?: boolean
   };
   const store = new Store();
   const clock = new Clock();
-  const auth = new Auth(config, perfil.oauth.expiresIn, perfil.oauth.escoposExtras);
+  const auth = new Auth(config, perfil.oauth.expiresIn, perfil.oauth.escoposExtras, perfil.oauth.escopoObrigatorio);
   const webhooks = new WebhookDispatcher(store, clock, webhookConfig, perfil.webhook);
   const svc = new PixService(store, clock, config, webhooks, perfil);
   const jws = new JwsSigner(`http://${config.publicHost}/jwks`);
@@ -95,8 +95,8 @@ export function buildApp(overrides: ConfigParcial = {}, opts: { logger?: boolean
           }
         });
       }
-      apiRoutes(api, svc, auth);
-      perfil.rotasExtras?.(api, { svc, store, auth });
+      apiRoutes(api, svc, auth, perfil);
+      perfil.rotasExtras?.(api, { svc, store, auth, config, webhooks });
     },
     { prefix: perfil.rotas.prefixo },
   );

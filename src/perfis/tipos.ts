@@ -2,7 +2,9 @@ import type { FastifyInstance } from 'fastify';
 import type { Auth } from '../auth.js';
 import type { PixProblem } from '../errors.js';
 import type { PixService } from '../pix-service.js';
+import type { Config } from '../config.js';
 import type { Store } from '../store.js';
+import type { WebhookDispatcher } from '../webhooks.js';
 import type { Violacao } from '../spec.js';
 
 /** Uma diferença documentada entre o banco e a spec do BACEN. Toda mania tem fonte. */
@@ -27,6 +29,14 @@ export interface RespostaDeErro {
   contentType: string;
 }
 
+export interface ContextoRotas {
+  svc: PixService;
+  store: Store;
+  auth: Auth;
+  config: Config;
+  webhooks: WebhookDispatcher;
+}
+
 export interface PerfilBanco {
   id: string;
   nome: string;
@@ -42,6 +52,8 @@ export interface PerfilBanco {
     expiresIn: number;
     /** Escopos próprios do banco, aceitos no pedido de token além dos da spec. */
     escoposExtras?: string[];
+    /** O banco recusa pedido de token sem o parâmetro scope. */
+    escopoObrigatorio?: boolean;
   };
   requisitos?: Requisito[];
   webhook: {
@@ -55,6 +67,8 @@ export interface PerfilBanco {
      * O emulador comprime o tempo: 1 minuto do banco = PIX_LOCAL_WEBHOOK_INTERVALO_MS (padrão 1 s).
      */
     intervalosMinutos?: number[];
+    /** Status do PUT /webhook/{chave} (a spec documenta 200). */
+    statusCadastro?: number;
     /** Regras extras no cadastro do webhook (ex.: exigir https ou um cabeçalho). */
     validarCadastro?(url: string, cabecalhos: Record<string, string | string[] | undefined>): Violacao[];
   };
@@ -62,7 +76,7 @@ export interface PerfilBanco {
     formatar(problema: PixProblem): RespostaDeErro;
   };
   /** Rotas próprias do banco, registradas sob o mesmo prefixo da API. */
-  rotasExtras?(api: FastifyInstance, ctx: { svc: PixService; store: Store; auth: Auth }): void;
+  rotasExtras?(api: FastifyInstance, ctx: ContextoRotas): void;
   /** Comportamentos do ambiente de homologação do banco, ligados com PIX_LOCAL_HOMOLOGACAO=on. */
   homologacao?: {
     /** Cobranças até este valor são pagas sozinhas logo depois de criadas. */

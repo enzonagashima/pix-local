@@ -22,6 +22,7 @@ export class Auth {
     /** Validade do token em segundos; cada banco tem a sua (ver perfis). */
     private readonly validadeSegundos = 3600,
     private readonly escoposExtras: string[] = [],
+    private readonly escopoObrigatorio = false,
   ) {}
 
   emitir(body: Record<string, string | undefined>, authorization?: string) {
@@ -37,6 +38,9 @@ export class Auth {
     }
     if (!clientId || !clientSecret || !iguais(clientId, this.config.clientId) || !iguais(clientSecret, this.config.clientSecret)) {
       throw new PixProblem('AcessoNegado', 401, 'Não autenticado.', 'client_id ou client_secret inválidos.');
+    }
+    if (this.escopoObrigatorio && !body.scope) {
+      throw new PixProblem('RequisicaoInvalida', 400, 'Requisição inválida.', 'O parâmetro scope é obrigatório neste banco.');
     }
     const pedidos = (body.scope ?? ESCOPOS.join(' ')).split(/\s+/).filter(Boolean);
     const invalidos = pedidos.filter((e) => !(ESCOPOS as readonly string[]).includes(e) && !this.escoposExtras.includes(e));

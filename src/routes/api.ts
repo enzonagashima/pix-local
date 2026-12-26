@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { Auth } from '../auth.js';
+import type { PerfilBanco } from '../perfis/tipos.js';
 import type { CenarioDevolucao, ListQuery, PixService } from '../pix-service.js';
 import { Problemas } from '../errors.js';
 
@@ -8,7 +9,7 @@ type P<T extends string> = { Params: Record<T, string> };
 export const CABECALHO_CENARIO = 'x-pix-local-cenario';
 
 /** Rotas da API Pix oficial (recebedor): /cob, /pix, devolução e /webhook. */
-export function apiRoutes(app: FastifyInstance, svc: PixService, auth: Auth) {
+export function apiRoutes(app: FastifyInstance, svc: PixService, auth: Auth, perfil?: PerfilBanco) {
   // ----- Cobranças imediatas
   app.put<P<'txid'>>('/cob/:txid', { preHandler: auth.exigir('cob.write') }, async (req, reply) => {
     const { cob } = svc.criarCob(req.body, req.params.txid);
@@ -56,7 +57,7 @@ export function apiRoutes(app: FastifyInstance, svc: PixService, auth: Auth) {
   // ----- Webhooks
   app.put<P<'chave'>>('/webhook/:chave', { preHandler: auth.exigir('webhook.write') }, async (req, reply) => {
     svc.configurarWebhook(req.params.chave, req.body, req.headers);
-    return reply.code(200).send(); // a spec documenta 200 sem corpo (e 204 só no DELETE)
+    return reply.code(perfil?.webhook.statusCadastro ?? 200).send(); // a spec documenta 200 sem corpo (e 204 só no DELETE)
   });
 
   app.get<P<'chave'>>('/webhook/:chave', { preHandler: auth.exigir('webhook.read') }, async (req) =>
