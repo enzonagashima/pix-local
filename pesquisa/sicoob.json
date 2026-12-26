@@ -1,0 +1,95 @@
+{
+  "banco": "Sicoob",
+  "id": "sicoob",
+  "consultado_em": "2026-12-26",
+  "documentacao_principal": "https://developers.sicoob.com.br/",
+  "observacao": "O portal oficial developers.sicoob.com.br não pôde ser lido nesta sessão (host bloqueado pela rede e falha do WebFetch). Por isso todos os achados abaixo vêm de fontes não oficiais (fórum, SDKs e integrações de terceiros no GitHub) e têm confiança baixa. Precisam ser confirmados no portal oficial antes de virarem comportamento.",
+  "achados": [
+    {
+      "aspecto": "rotas.base",
+      "comportamento": "Em produção, a API Pix fica no host api.sicoob.com.br, e não em um host só para Pix.",
+      "valor": "https://api.sicoob.com.br/pix/api/v2",
+      "fonte": "https://github.com/gabrielphilipes/sicoob-payment-woocommerce/blob/HEAD/includes/class-wc-sicoob-payment-api.php",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "rotas.base.sandbox",
+      "comportamento": "O sandbox tem um host próprio, com um caminho mais longo antes do prefixo Pix.",
+      "valor": "https://sandbox.sicoob.com.br/sicoob/sandbox/pix/api/v2",
+      "fonte": "https://github.com/mangati/sicoob-sdk/blob/HEAD/src/SicoobPixClient.php",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "rotas.prefixo",
+      "comportamento": "Todas as rotas BACEN (/cob, /cobv, /pix, /webhook...) ficam sob o prefixo /pix/api/v2.",
+      "valor": "/pix/api/v2",
+      "fonte": "https://github.com/Maxwbh/cobranca-api/blob/HEAD/gateway/app/providers/sicoob.py",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "oauth.rota",
+      "comportamento": "O token é emitido por um servidor de autenticação separado (Keycloak, realm 'cooperado'), em um caminho OpenID Connect, e não pelo host da API Pix.",
+      "valor": "https://auth.sicoob.com.br/auth/realms/cooperado/protocol/openid-connect/token",
+      "fonte": "https://www.projetoacbr.com.br/forum/topic/81105-ajuda-em-como-configurar-psp-sicoob-e-gerar-cobran%C3%A7a-em-produ%C3%A7%C3%A3o/",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "oauth.autenticacao",
+      "comportamento": "Em produção o token usa client_credentials com mTLS (certificado e-CNPJ). Só o client_id vai no formulário, sem client_secret.",
+      "valor": "grant_type=client_credentials&client_id=...&scope=... (mTLS, sem client_secret)",
+      "fonte": "https://github.com/VeigaPunk/drex/blob/HEAD/docs/research/banks/_api-pix-quirks.md",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "oauth.extras",
+      "comportamento": "Além do Bearer, as chamadas à API mandam o client_id em um cabeçalho HTTP chamado client_id.",
+      "valor": "client_id: <client_id>",
+      "fonte": "https://github.com/Maxwbh/cobranca-api/blob/HEAD/docs/development/sicoob-rest.md",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "oauth.escopos",
+      "comportamento": "Os escopos usam os nomes BACEN (cob, cobv, lotecobv, pix, webhook e payloadlocation, cada um com .read e .write), pedidos juntos e separados por espaço.",
+      "valor": "cob.read cob.write cobv.read cobv.write lotecobv.read lotecobv.write pix.read pix.write webhook.read webhook.write payloadlocation.read payloadlocation.write",
+      "fonte": "https://github.com/gabrielphilipes/sicoob-payment-woocommerce/blob/HEAD/includes/class-wc-sicoob-payment-api.php",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "outros.sandbox",
+      "comportamento": "No sandbox não há chamada de token nem certificado: o portal do desenvolvedor fornece um Client ID e um Access Token (Bearer) fixos para usar direto. Uma fonte diz que esse token vale 24h.",
+      "valor": "https://developers.sicoob.com.br/portal/sandbox",
+      "fonte": "https://github.com/mangati/sicoob-sdk",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "webhook.corpo",
+      "comportamento": "A notificação recebida segue o formato BACEN, com um objeto contendo a lista 'pix' (txid, valor, ...).",
+      "valor": "{\"pix\": [{\"txid\": \"...\", \"valor\": \"...\"}]}",
+      "fonte": "https://github.com/janiosantos/sisCotacao/blob/HEAD/backend/catalog_server/payments/sicoob.py",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "outros.credenciamento",
+      "comportamento": "Para usar a API Pix é preciso registrar uma aplicação no Portal Developers e enviar o certificado. O fluxo é Client Credentials com mTLS (RFC 8705).",
+      "valor": "Manual de Obtenção de Credenciais v2.0 (Sicoob, 2022)",
+      "fonte": "https://atendimento.tecnospeed.com.br/hc/pt-br/article_attachments/10402422907799",
+      "confianca": "baixa"
+    }
+  ],
+  "nao_encontrado": [
+    "oauth.expires_in",
+    "cobranca.expiracao_padrao",
+    "cobranca.expiracao_maxima",
+    "cobranca.txid",
+    "cobranca.campos_extras",
+    "cobranca.location",
+    "webhook.sufixo_pix",
+    "webhook.cabecalhos",
+    "webhook.exigencias_url",
+    "webhook.tentativas",
+    "erros.formato",
+    "erros.exemplos",
+    "devolucao.prazo",
+    "limites.taxa"
+  ]
+}

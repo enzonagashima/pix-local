@@ -1,0 +1,81 @@
+{
+  "banco": "Banco Inter (Inter Empresas)",
+  "id": "inter",
+  "consultado_em": "2026-12-26",
+  "documentacao_principal": "https://developers.inter.co/references/pix",
+  "observacao": "O portal oficial developers.inter.co é renderizado por JavaScript: as páginas /references/pix, /references/token, /sandbox, /erros-status-code e /duvidas-frequentes foram lidas, mas devolveram só links de navegação, sem o conteúdo técnico. O acesso direto ao host (curl) foi bloqueado pela rede da sessão. Por isso todos os achados abaixo vêm de fontes não oficiais (especificação mantida pela Jentic, catálogo APIs.io, exemplos da Chilkat e SDKs de terceiros) e estão com confiança 'baixa'. Convém revisar no navegador antes de virarem comportamento.",
+  "achados": [
+    {
+      "aspecto": "rotas.base",
+      "comportamento": "Produção atende em cdpj.partners.bancointer.com.br, com mTLS. A única URL de sandbox citada é sandbox.inter.co, e o caminho completo dela não foi confirmado.",
+      "valor": "producao: https://cdpj.partners.bancointer.com.br ; sandbox: https://sandbox.inter.co (citada só pela Jentic)",
+      "fonte": "https://www.example-code.com/js/banco_inter_oauth2_client_credentials.asp",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "rotas.prefixo",
+      "comportamento": "As rotas Pix ficam sob o prefixo /pix/v2 (ex.: POST /pix/v2/cob, GET /pix/v2/cob/{txid}, GET /pix/v2/pix/{e2eid}), e não na raiz como na spec BACEN.",
+      "valor": "/pix/v2",
+      "fonte": "https://jentic.com/apis/inter.co/inter.md",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "oauth.rota",
+      "comportamento": "O token é obtido por POST /oauth/v2/token no mesmo host da API.",
+      "valor": "/oauth/v2/token",
+      "fonte": "https://www.example-code.com/js/banco_inter_oauth2_client_credentials.asp",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "oauth.autenticacao",
+      "comportamento": "O pedido do token usa x-www-form-urlencoded com grant_type=client_credentials e scope (escopos separados por espaço), sempre com certificado de cliente (mTLS). O exemplo consultado não mostra se client_id/secret vão no corpo ou em Basic.",
+      "valor": "form: grant_type=client_credentials, scope=...; mTLS obrigatório",
+      "fonte": "https://www.example-code.com/js/banco_inter_oauth2_client_credentials.asp",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "oauth.escopos",
+      "comportamento": "Os escopos seguem os nomes do BACEN (cob.read, cob.write, pix.read, pix.write, webhook.read, webhook.write) e ganham escopos próprios do banco para outros produtos, como pagamento-pix.write, extrato.read e boleto-cobranca.read/write.",
+      "valor": "cob.read cob.write pix.read pix.write webhook.read webhook.write pagamento-pix.write extrato.read boleto-cobranca.read boleto-cobranca.write",
+      "fonte": "https://repo.hex.pm/preview/inter/0.6.0/README.md",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "oauth.extras",
+      "comportamento": "Toda requisição deve levar um cabeçalho com o número da conta corrente da empresa. A Jentic chama esse cabeçalho de x-inter-conta-corrente; a pesquisa esperava x-conta-corrente, e o nome exato não foi confirmado em fonte oficial.",
+      "valor": "x-inter-conta-corrente (segundo a Jentic) / x-conta-corrente (não confirmado)",
+      "fonte": "https://jentic.com/apis/inter.co/inter.md",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "webhook.rotas_callbacks",
+      "comportamento": "Além de cadastrar e consultar o webhook, a API tem rotas para listar as notificações já enviadas (callbacks) e pedir o reenvio (retry), o que não existe na spec BACEN. O APIs.io mostra essas rotas no formato /webhooks/{tipoWebhook}, mas não diz qual é o caminho exato no produto Pix.",
+      "valor": "PUT/GET /webhooks/{tipoWebhook}; GET /webhooks/{tipoWebhook}/callbacks; POST /webhooks/{tipoWebhook}/callbacks/retry",
+      "fonte": "https://apis.io/providers/banco-inter/",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "limites.taxa",
+      "comportamento": "Há limite de chamadas por minuto: o APIs.io registra 5/min para o token (produção e sandbox) e 10/min para a API Banking, mas diz que não verificou esses números na documentação do Inter. Ao estourar o limite, a API responde HTTP 429.",
+      "valor": "token: 5/min; banking: 10/min; excesso -> 429",
+      "fonte": "https://apis.io/providers/banco-inter/",
+      "confianca": "baixa"
+    }
+  ],
+  "nao_encontrado": [
+    "oauth.expires_in",
+    "cobranca.expiracao_padrao",
+    "cobranca.expiracao_maxima",
+    "cobranca.txid",
+    "cobranca.campos_extras",
+    "cobranca.location",
+    "webhook.sufixo_pix",
+    "webhook.cabecalhos",
+    "webhook.exigencias_url",
+    "webhook.tentativas",
+    "webhook.corpo",
+    "erros.formato",
+    "erros.exemplos",
+    "devolucao.prazo"
+  ]
+}

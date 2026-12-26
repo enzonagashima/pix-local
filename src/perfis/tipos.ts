@@ -1,4 +1,8 @@
+import type { FastifyInstance } from 'fastify';
+import type { Auth } from '../auth.js';
 import type { PixProblem } from '../errors.js';
+import type { PixService } from '../pix-service.js';
+import type { Store } from '../store.js';
 import type { Violacao } from '../spec.js';
 
 /** Uma diferença documentada entre o banco e a spec do BACEN. Toda mania tem fonte. */
@@ -36,6 +40,8 @@ export interface PerfilBanco {
   oauth: {
     rota: string;
     expiresIn: number;
+    /** Escopos próprios do banco, aceitos no pedido de token além dos da spec. */
+    escoposExtras?: string[];
   };
   requisitos?: Requisito[];
   webhook: {
@@ -44,11 +50,23 @@ export interface PerfilBanco {
     cabecalhosEnviados?: Record<string, string>;
     tentativas?: number;
     intervaloBaseMs?: number;
+    /**
+     * Tabela de espera antes de cada nova tentativa, em minutos do banco.
+     * O emulador comprime o tempo: 1 minuto do banco = PIX_LOCAL_WEBHOOK_INTERVALO_MS (padrão 1 s).
+     */
+    intervalosMinutos?: number[];
     /** Regras extras no cadastro do webhook (ex.: exigir https ou um cabeçalho). */
     validarCadastro?(url: string, cabecalhos: Record<string, string | string[] | undefined>): Violacao[];
   };
   erros: {
     formatar(problema: PixProblem): RespostaDeErro;
+  };
+  /** Rotas próprias do banco, registradas sob o mesmo prefixo da API. */
+  rotasExtras?(api: FastifyInstance, ctx: { svc: PixService; store: Store; auth: Auth }): void;
+  /** Comportamentos do ambiente de homologação do banco, ligados com PIX_LOCAL_HOMOLOGACAO=on. */
+  homologacao?: {
+    /** Cobranças até este valor são pagas sozinhas logo depois de criadas. */
+    pagarAutomaticamenteAte?: string;
   };
   /** Campos que o banco acrescenta às respostas de cobrança. */
   ajustarCob?(cob: Record<string, unknown>): Record<string, unknown>;

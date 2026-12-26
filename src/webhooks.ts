@@ -61,7 +61,9 @@ export class WebhookDispatcher {
         registro.erro = (error as Error).cause ? String((error as Error).cause) : (error as Error).message;
       }
       if (tentativa < this.config.maxTentativas) {
-        await sleep(this.config.intervaloBaseMs * 2 ** (tentativa - 1));
+        const tabela = this.perfil.intervalosMinutos;
+        const espera = tabela ? (tabela[tentativa] ?? tabela[tabela.length - 1]!) * this.config.intervaloBaseMs : this.config.intervaloBaseMs * 2 ** (tentativa - 1);
+        await sleep(espera);
       }
     }
     entrega.status = 'falhou';

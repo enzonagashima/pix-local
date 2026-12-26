@@ -1,6 +1,8 @@
 export interface Config {
   /** Banco emulado (PIX_LOCAL_PERFIL). "bacen" segue a spec oficial sem manias. */
   perfil: string;
+  /** Liga os comportamentos de homologação do perfil (PIX_LOCAL_HOMOLOGACAO=on). */
+  homologacao: boolean;
   port: number;
   host: string;
   /** Endereço público do emulador, sem esquema: vai no QR Code e no campo `location`. */
@@ -26,6 +28,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const port = Number(env.PORT ?? 8080);
   return {
     perfil: env.PIX_LOCAL_PERFIL ?? 'bacen',
+    homologacao: env.PIX_LOCAL_HOMOLOGACAO === 'on',
     port,
     host: env.HOST ?? '0.0.0.0',
     publicHost: env.PIX_LOCAL_PUBLIC_HOST ?? `localhost:${port}`,

@@ -22,18 +22,21 @@ export interface PixLocal {
   perfil: PerfilBanco;
 }
 
-export function buildApp(overrides: Partial<Config> = {}, opts: { logger?: boolean } = {}): PixLocal {
-  const config = { ...loadConfig(), ...overrides };
-  const perfil = obterPerfil(config.perfil);
-  // A política de reenvio do webhook vem do perfil, a menos que tenha sido configurada explicitamente.
+export type ConfigParcial = Partial<Omit<Config, 'webhook'>> & { webhook?: Partial<Config['webhook']> };
+
+export function buildApp(overrides: ConfigParcial = {}, opts: { logger?: boolean } = {}): PixLocal {
+  const base = loadConfig();
+  const perfil = obterPerfil(overrides.perfil ?? base.perfil);
+  const config: Config = { ...base, ...overrides, webhook: { ...base.webhook, ...overrides.webhook } };
+  // A política de reenvio vem do perfil, a menos que tenha sido configurada (variável de ambiente ou override).
   const webhookConfig = {
     ...config.webhook,
-    ...(overrides.webhook === undefined && process.env.PIX_LOCAL_WEBHOOK_TENTATIVAS === undefined && perfil.webhook.tentativas !== undefined && { maxTentativas: perfil.webhook.tentativas }),
-    ...(overrides.webhook === undefined && process.env.PIX_LOCAL_WEBHOOK_INTERVALO_MS === undefined && perfil.webhook.intervaloBaseMs !== undefined && { intervaloBaseMs: perfil.webhook.intervaloBaseMs }),
+    ...(overrides.webhook?.maxTentativas === undefined && process.env.PIX_LOCAL_WEBHOOK_TENTATIVAS === undefined && perfil.webhook.tentativas !== undefined && { maxTentativas: perfil.webhook.tentativas }),
+    ...(overrides.webhook?.intervaloBaseMs === undefined && process.env.PIX_LOCAL_WEBHOOK_INTERVALO_MS === undefined && perfil.webhook.intervaloBaseMs !== undefined && { intervaloBaseMs: perfil.webhook.intervaloBaseMs }),
   };
   const store = new Store();
   const clock = new Clock();
-  const auth = new Auth(config, perfil.oauth.expiresIn);
+  const auth = new Auth(config, perfil.oauth.expiresIn, perfil.oauth.escoposExtras);
   const webhooks = new WebhookDispatcher(store, clock, webhookConfig, perfil.webhook);
   const svc = new PixService(store, clock, config, webhooks, perfil);
   const jws = new JwsSigner(`http://${config.publicHost}/jwks`);
@@ -93,6 +96,7 @@ export function buildApp(overrides: Partial<Config> = {}, opts: { logger?: boole
         });
       }
       apiRoutes(api, svc, auth);
+      perfil.rotasExtras?.(api, { svc, store, auth });
     },
     { prefix: perfil.rotas.prefixo },
   );

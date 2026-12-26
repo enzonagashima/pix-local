@@ -127,6 +127,7 @@ export class PixService {
       pix: existente?.pix ?? [],
     };
     this.store.cobs.set(txid, cob);
+    this.pagamentoAutomaticoDeHomologacao(cob);
     return { cob, criada: !existente };
   }
 
@@ -330,6 +331,20 @@ export class PixService {
     const devolucao = this.consultarPix(e2eid).devolucoes.find((d) => d.id === id);
     if (!devolucao) throw Problemas.devolucaoNaoEncontrada();
     return devolucao;
+  }
+
+  /** Imita o sandbox do banco que paga sozinho cobranças pequenas (ex.: Efí, até R$ 10,00). */
+  private pagamentoAutomaticoDeHomologacao(cob: Cob) {
+    const limite = this.perfil.homologacao?.pagarAutomaticamenteAte;
+    if (!this.config.homologacao || !limite || toCents(cob.valor.original) > toCents(limite)) return;
+    const tarefa = new Promise<void>((resolve) => {
+      setTimeout(() => {
+        const atual = this.store.cobs.get(cob.txid);
+        if (atual?.status === 'ATIVA' && !this.expirada(atual)) this.pagar(cob.txid);
+        resolve();
+      }, this.config.devolucaoDelayMs);
+    }).finally(() => this.devolucoesPendentes.delete(tarefa));
+    this.devolucoesPendentes.add(tarefa);
   }
 
   /** A liquidação é assíncrona: depois de um tempo a devolução chega ao status final e o webhook avisa. */

@@ -1,6 +1,6 @@
 import { afterEach, expect } from 'vitest';
 import { buildApp, type PixLocal } from '../src/app.js';
-import type { Config } from '../src/config.js';
+import type { ConfigParcial } from '../src/app.js';
 import { validarContrato } from './contrato.js';
 
 export const CHAVE = 'pixlocal@exemplo.com.br';
@@ -11,7 +11,7 @@ afterEach(async () => {
   await Promise.all(abertos.splice(0).map((p) => p.app.close()));
 });
 
-export async function iniciar(config: Partial<Config> = {}) {
+export async function iniciar(config: ConfigParcial = {}) {
   const pix = buildApp({ devolucaoDelayMs: 10, webhook: { maxTentativas: 3, intervaloBaseMs: 10, timeoutMs: 1000 }, ...config });
   abertos.push(pix);
   const tok = await pix.app.inject({

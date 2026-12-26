@@ -1,0 +1,114 @@
+{
+  "banco": "Banco do Brasil",
+  "id": "bb",
+  "consultado_em": "2026-12-26",
+  "documentacao_principal": "https://developers.bb.com.br",
+  "observacao": "A documentação oficial (developers.bb.com.br / apoio.developers.bb.com.br) é uma SPA que não pôde ser lida (conteúdo renderizado por JS; host bloqueado no proxy desta sessão; fórum oficial bloqueia robôs). Todos os achados vêm de fontes de terceiros e estão com confiança baixa; precisam ser confirmados no portal antes de virar comportamento.",
+  "achados": [
+    {
+      "aspecto": "rotas.base",
+      "comportamento": "Produção em api-pix.bb.com.br (com mTLS); homologação em api.hm.bb.com.br (sem certificado). Existe também api-pix.hm.bb.com.br, que exige mTLS.",
+      "valor": "prod: https://api-pix.bb.com.br ; hm: https://api.hm.bb.com.br (ou https://api-pix.hm.bb.com.br com mTLS)",
+      "fonte": "https://github.com/kmee/brbank/blob/main/docs/bb-homologacao.md",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "rotas.prefixo",
+      "comportamento": "Todas as rotas Pix ficam sob /pix/v2 (ex.: /pix/v2/cob, /pix/v2/cobv), em vez de direto na raiz como na spec.",
+      "valor": "/pix/v2",
+      "fonte": "https://github.com/kmee/brbank/blob/main/docs/bb-homologacao.md",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "oauth.rota",
+      "comportamento": "Token emitido num host separado do da API: oauth.bb.com.br (produção) e oauth.hm.bb.com.br (homologação), via client_credentials.",
+      "valor": "https://oauth.bb.com.br/oauth/token ; https://oauth.hm.bb.com.br/oauth/token",
+      "fonte": "https://github.com/vintemhq/vintem/pull/134",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "oauth.autenticacao",
+      "comportamento": "client_id/client_secret aceitos tanto em Basic quanto no corpo do formulário (application/x-www-form-urlencoded).",
+      "valor": "Basic ou corpo",
+      "fonte": "https://github.com/kmee/brbank/blob/main/docs/bb-homologacao.md",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "oauth.escopos",
+      "comportamento": "O parâmetro scope é obrigatório; sem ele o servidor devolve invalid_scope. Escopos .read/.write para cob, cobv, pix, webhook, lotecobv e payloadlocation.",
+      "valor": "cob.read cob.write cobv.read cobv.write pix.read pix.write webhook.read webhook.write lotecobv.read lotecobv.write payloadlocation.read payloadlocation.write",
+      "fonte": "https://github.com/kmee/brbank/blob/main/docs/bb-homologacao.md",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "oauth.extras",
+      "comportamento": "Toda chamada à API Pix exige, além do Bearer, a chave de aplicação na query string: gw-dev-app-key em homologação e gw-app-key em produção.",
+      "valor": "?gw-dev-app-key=<chave> (hm) / ?gw-app-key=<chave> (prod)",
+      "fonte": "https://github.com/vintemhq/vintem/pull/134",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "oauth.extras.cabecalho",
+      "comportamento": "Um integrador documenta gw-dev-app-key enviada como cabeçalho HTTP em produção, contradizendo a forma query string; tratar como incerto (talvez o gateway aceite ambos).",
+      "valor": "cabeçalho gw-dev-app-key",
+      "fonte": "https://suporte.celcoin.com.br/hc/pt-br/articles/50242888352667-Configura%C3%A7%C3%A3o-do-Pix-BB-Banco-do-Brasil",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "cobranca.campos_extras",
+      "comportamento": "A resposta da cobrança traz o campo textoImagemQRcode com o BR Code (copia e cola), além dos campos da spec.",
+      "valor": "textoImagemQRcode",
+      "fonte": "https://github.com/vintemhq/vintem/pull/134",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "webhook.exigencias_url",
+      "comportamento": "O servidor do recebedor precisa de certificado de CA confiável e validar o certificado de cliente do BB (mTLS). A partir de 04/11/2026 o certificado de cliente do webhook de produção passa a ser emitido pela PKI do BB.",
+      "valor": "https + mTLS",
+      "fonte": "https://github.com/kmee/brbank/blob/main/docs/bb-homologacao.md",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "outros.mtls_cliente",
+      "comportamento": "Em produção o cliente precisa de mTLS com certificado A1 ICP-Brasil (preferencialmente e-CNPJ, EKU Client Authentication, TLS 1.2) cadastrado no portal; sem certificado o host mTLS devolve 400 'No client certificate provided'. Ativação leva até 30 min.",
+      "valor": "400 No client certificate provided",
+      "fonte": "https://github.com/kmee/brbank/blob/main/docs/bb-homologacao.md",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "outros.homologacao_pagamento",
+      "comportamento": "Homologação não envia webhook de liquidação; pagamento é simulado via POST em testes-portal-desenvolvedor/v1/boletos-pix/pagar com {\"pix\": \"<copia e cola>\"}, e a cob vira CONCLUIDA em cerca de 20 s.",
+      "valor": "POST /testes-portal-desenvolvedor/v1/boletos-pix/pagar",
+      "fonte": "https://github.com/kmee/brbank/blob/main/docs/bb-homologacao.md",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "outros.homologacao_compartilhada",
+      "comportamento": "O ambiente de homologação é compartilhado entre integradores e txid/id de devolução repetidos não têm erro documentado.",
+      "valor": "",
+      "fonte": "https://github.com/vintemhq/vintem/pull/134",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "erros.formato",
+      "comportamento": "Erros do gateway do BB vêm como lista (array), não necessariamente no formato RFC 7807 com violacoes; nomes exatos dos campos não confirmados.",
+      "valor": "lista de erros",
+      "fonte": "https://github.com/vintemhq/vintem/pull/134",
+      "confianca": "baixa"
+    }
+  ],
+  "nao_encontrado": [
+    "oauth.expires_in",
+    "cobranca.expiracao_padrao",
+    "cobranca.expiracao_maxima",
+    "cobranca.txid",
+    "cobranca.location",
+    "webhook.sufixo_pix",
+    "webhook.cabecalhos",
+    "webhook.tentativas",
+    "webhook.corpo",
+    "erros.exemplos",
+    "devolucao.prazo",
+    "limites.taxa"
+  ]
+}

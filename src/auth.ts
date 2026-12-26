@@ -21,6 +21,7 @@ export class Auth {
     private readonly config: Config,
     /** Validade do token em segundos; cada banco tem a sua (ver perfis). */
     private readonly validadeSegundos = 3600,
+    private readonly escoposExtras: string[] = [],
   ) {}
 
   emitir(body: Record<string, string | undefined>, authorization?: string) {
@@ -38,7 +39,7 @@ export class Auth {
       throw new PixProblem('AcessoNegado', 401, 'Não autenticado.', 'client_id ou client_secret inválidos.');
     }
     const pedidos = (body.scope ?? ESCOPOS.join(' ')).split(/\s+/).filter(Boolean);
-    const invalidos = pedidos.filter((e) => !(ESCOPOS as readonly string[]).includes(e));
+    const invalidos = pedidos.filter((e) => !(ESCOPOS as readonly string[]).includes(e) && !this.escoposExtras.includes(e));
     if (invalidos.length) {
       throw new PixProblem('RequisicaoInvalida', 400, 'Requisição inválida.', `Escopos não suportados: ${invalidos.join(', ')}.`);
     }

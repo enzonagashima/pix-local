@@ -1,0 +1,141 @@
+{
+  "banco": "Efí Bank",
+  "id": "efi",
+  "consultado_em": "2026-12-26",
+  "documentacao_principal": "https://dev.efipay.com.br/docs/api-pix/credenciais",
+  "achados": [
+    {
+      "aspecto": "rotas.base",
+      "comportamento": "A API Pix do Efí tem hosts próprios para produção e homologação; todas as rotas ficam sob esses hosts.",
+      "valor": {"producao": "https://pix.api.efipay.com.br", "homologacao": "https://pix-h.api.efipay.com.br"},
+      "fonte": "https://dev.efipay.com.br/docs/api-pix/credenciais",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "rotas.prefixo",
+      "comportamento": "As rotas da spec BACEN ficam sob o prefixo /v2 (ex.: /v2/cob, /v2/pix, /v2/webhook/:chave).",
+      "valor": "/v2",
+      "fonte": "https://dev.efipay.com.br/docs/api-pix/cobrancas-imediatas",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "rotas.exclusivas",
+      "comportamento": "Além das rotas BACEN, o Efí tem rotas próprias sob /v2/gn/ (chaves aleatórias, saldo, configurações, comprovantes, infrações MED, extrato de conciliação).",
+      "valor": ["/v2/gn/evp", "/v2/gn/saldo", "/v2/gn/config", "/v2/gn/pix/comprovantes", "/v2/gn/chaves/balde", "/v2/gn/infracoes", "/v2/gn/relatorios/extrato-conciliacao", "/v2/gn/relatorios/:id"],
+      "fonte": "https://dev.efipay.com.br/docs/api-pix/endpoints-exclusivos-efi",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "oauth.rota",
+      "comportamento": "O token é obtido com POST em /oauth/token no mesmo host da API Pix.",
+      "valor": "/oauth/token",
+      "fonte": "https://dev.efipay.com.br/docs/api-pix/credenciais",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "oauth.autenticacao",
+      "comportamento": "Client_Id e Client_Secret vão em Authorization: Basic; o corpo é JSON {\"grant_type\": \"client_credentials\"} com Content-Type application/json, e não formulário urlencoded.",
+      "valor": {"autorizacao": "Basic base64(client_id:client_secret)", "content_type": "application/json", "corpo": {"grant_type": "client_credentials"}},
+      "fonte": "https://dev.efipay.com.br/docs/api-pix/credenciais",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "oauth.expires_in",
+      "comportamento": "O token de acesso vale uma hora.",
+      "valor": 3600,
+      "fonte": "https://dev.efipay.com.br/docs/api-pix/credenciais",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "oauth.escopos",
+      "comportamento": "Usa os escopos BACEN (cob.*, pix.*, webhook.*, payloadlocation.*, cobv.*, lotecobv.*) e acrescenta escopos próprios com prefixo gn.",
+      "valor": ["pix.send", "gn.pix.send.read", "gn.pix.evp.write", "gn.pix.evp.read", "gn.balance.read", "gn.settings.write", "gn.settings.read", "gn.reports.write", "gn.reports.read", "gn.split.read", "gn.split.write", "gn.infractions.write", "gn.infractions.read", "gn.qrcodes.pay", "gn.receipts.read", "gn.keys.bucket.read"],
+      "fonte": "https://dev.efipay.com.br/docs/api-pix/credenciais",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "oauth.extras",
+      "comportamento": "Toda requisição, inclusive a de /oauth/token, exige certificado de cliente (mTLS) em P12/PEM gerado na conta Efí; até 5 certificados por ambiente.",
+      "valor": "certificado mTLS obrigatório em todas as chamadas",
+      "fonte": "https://dev.efipay.com.br/docs/api-pix/credenciais",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "cobranca.campos_extras",
+      "comportamento": "As respostas de cobrança trazem pixCopiaECola e o objeto loc com tipoCob, como nos exemplos oficiais; a página não marca campos como fora da spec.",
+      "valor": ["pixCopiaECola", "loc.tipoCob"],
+      "fonte": "https://dev.efipay.com.br/docs/api-pix/cobrancas-imediatas",
+      "confianca": "media"
+    },
+    {
+      "aspecto": "cobranca.location",
+      "comportamento": "Nos exemplos, a location usa o domínio qrcodes-pix.gerencianet.com.br (ou pix.example.com/qr/v2/) seguido de um id hexadecimal de 32 caracteres; os exemplos são inconsistentes entre si.",
+      "valor": "qrcodes-pix.gerencianet.com.br/v2/<id32hex>",
+      "fonte": "https://dev.efipay.com.br/docs/api-pix/cobrancas-imediatas",
+      "confianca": "media"
+    },
+    {
+      "aspecto": "webhook.sufixo_pix",
+      "comportamento": "As notificações vão para a URL cadastrada com /pix acrescentado (POST {url}/pix); acrescentar ?ignorar= ao fim da URL cadastrada impede o sufixo.",
+      "valor": {"sufixo": "/pix", "desligar": "?ignorar="},
+      "fonte": "https://dev.efipay.com.br/docs/api-pix/webhooks",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "webhook.cabecalhos",
+      "comportamento": "No cadastro (PUT /v2/webhook/:chave) pode-se mandar o cabeçalho x-skip-mtls-checking: true para registrar sem validação mTLS (pensado para hospedagem compartilhada).",
+      "valor": {"x-skip-mtls-checking": "true | false"},
+      "fonte": "https://dev.efipay.com.br/en/docs/api-pix/webhooks/",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "webhook.exigencias_url",
+      "comportamento": "Por padrão o servidor do cliente precisa exigir mTLS com a cadeia de certificados do Efí e TLS 1.2+; o Efí envia uma notificação de teste no cadastro. Sem mTLS, recomenda filtrar pelo IP 34.193.116.226 e usar um hmac na própria URL (ex.: ?hmac=xyz&ignorar=).",
+      "valor": {"tls_minimo": "1.2", "mtls": "certificados.efipay.com.br/webhooks/", "ip_origem": "34.193.116.226", "teste_no_cadastro": true},
+      "fonte": "https://dev.efipay.com.br/docs/api-pix/webhooks",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "webhook.tentativas",
+      "comportamento": "Exige resposta 2XX com timeout de 60 s; faz até 9 tentativas: a 1ª imediata, 2ª a 4ª a cada 5 min, depois 10, 20, 40, 80 e 160 min. Depois disso há rota de reenvio manual.",
+      "valor": {"maximo": 9, "intervalos_s": [0, 300, 300, 300, 600, 1200, 2400, 4800, 9600], "timeout_s": 60, "reenvio": "POST /v2/gn/webhook/reenviar"},
+      "fonte": "https://dev.efipay.com.br/en/docs/api-pix/webhooks/",
+      "confianca": "media"
+    },
+    {
+      "aspecto": "webhook.corpo",
+      "comportamento": "O corpo segue {\"pix\": [...]} da spec, mas cada item pode trazer o campo próprio gnExtras; pelo /v2/gn/config dá para incluir tarifa e dados do pagador e notificar Pix sem txid.",
+      "valor": {"campo_extra": "gnExtras", "config": "PUT /v2/gn/config -> recebimento.webhook.notificacao [tarifa, pagador], notificar [pixSemTxid]"},
+      "fonte": "https://dev.efipay.com.br/docs/api-pix/webhooks",
+      "confianca": "media"
+    },
+    {
+      "aspecto": "devolucao.prazo",
+      "comportamento": "As rotas de devolução seguem a spec (/v2/pix/:e2eId/devolucao/:id); a única regra própria documentada é que Pix recebido com split para outras contas não pode ser devolvido.",
+      "valor": "sem prazo documentado; split não devolvível",
+      "fonte": "https://dev.efipay.com.br/docs/api-pix/gestao-de-pix",
+      "confianca": "media"
+    },
+    {
+      "aspecto": "limites.taxa",
+      "comportamento": "Limite de 500 requisições por segundo em todos os endpoints PUT e POST da API Pix; a página não diz o status nem os cabeçalhos devolvidos ao estourar (as rotas listam 429 entre os códigos).",
+      "valor": "500 req/s (PUT/POST)",
+      "fonte": "https://dev.efipay.com.br/docs/api-pix/limites-de-consumo",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "outros",
+      "comportamento": "Listagens GET /v2/cob, /v2/pix e /v2/webhook exigem inicio e fim; GET /v2/cob/:txid aceita ?revisao=N.",
+      "valor": {"listagens_exigem": ["inicio", "fim"], "cob_consulta": "?revisao=N"},
+      "fonte": "https://dev.efipay.com.br/docs/api-pix/cobrancas-imediatas",
+      "confianca": "alta"
+    }
+  ],
+  "nao_encontrado": [
+    "cobranca.expiracao_padrao",
+    "cobranca.expiracao_maxima",
+    "cobranca.txid",
+    "erros.formato",
+    "erros.exemplos"
+  ]
+}
