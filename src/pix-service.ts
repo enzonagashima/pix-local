@@ -1,3 +1,5 @@
+import { bacen } from './perfis/bacen.js';
+import type { PerfilBanco } from './perfis/index.js';
 import type { Clock } from './clock.js';
 import type { Config } from './config.js';
 import { dynamicBrCode } from './brcode.js';
@@ -82,6 +84,7 @@ export class PixService {
     private readonly clock: Clock,
     private readonly config: Config,
     private readonly webhooks: WebhookDispatcher,
+    private readonly perfil: PerfilBanco = bacen,
   ) {}
 
   // ---------------------------------------------------------------- Cobranças
@@ -349,7 +352,7 @@ export class PixService {
 
   // ---------------------------------------------------------------- Webhooks
 
-  configurarWebhook(chave: string, body: unknown): Webhook {
+  configurarWebhook(chave: string, body: unknown, cabecalhos: Record<string, string | string[] | undefined> = {}): Webhook {
     const violacoes = validarSchema('WebhookSolicitado', body, 'webhook');
     if (!this.config.chaves.includes(chave)) {
       violacoes.push(violacao('chave', 'O parâmetro {chave} não corresponde a uma chave DICT pertencente a este usuário recebedor.'));
@@ -357,6 +360,9 @@ export class PixService {
     const url = (body as Body | undefined)?.webhookUrl;
     if (typeof url === 'string' && !/^https?:\/\/[^\s]+$/.test(url)) {
       violacoes.push(violacao('webhook.webhookUrl', 'Campo webhook.webhookUrl não respeita o _schema_.'));
+    }
+    if (typeof url === 'string' && this.perfil.webhook.validarCadastro) {
+      violacoes.push(...this.perfil.webhook.validarCadastro(url, cabecalhos));
     }
     if (violacoes.length) throw Problemas.webhookOperacaoInvalida(violacoes);
 
@@ -435,6 +441,11 @@ export class PixService {
   }
 
   cobJson(cob: Cob) {
+    const json = this.cobJsonSpec(cob);
+    return this.perfil.ajustarCob ? this.perfil.ajustarCob(json) : json;
+  }
+
+  private cobJsonSpec(cob: Cob): Record<string, unknown> {
     const loc = this.locDa(cob);
     return {
       calendario: cob.calendario,

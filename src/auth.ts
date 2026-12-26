@@ -6,7 +6,6 @@ import { PixProblem, Problemas } from './errors.js';
 export const ESCOPOS = ['cob.read', 'cob.write', 'pix.read', 'pix.write', 'webhook.read', 'webhook.write', 'payloadlocation.read'] as const;
 export type Escopo = (typeof ESCOPOS)[number];
 
-const VALIDADE_SEGUNDOS = 3600;
 
 const iguais = (a: string, b: string) => {
   const ba = Buffer.from(a);
@@ -18,7 +17,11 @@ const iguais = (a: string, b: string) => {
 export class Auth {
   private tokens = new Map<string, { escopos: Set<string>; expiraEm: number }>();
 
-  constructor(private readonly config: Config) {}
+  constructor(
+    private readonly config: Config,
+    /** Validade do token em segundos; cada banco tem a sua (ver perfis). */
+    private readonly validadeSegundos = 3600,
+  ) {}
 
   emitir(body: Record<string, string | undefined>, authorization?: string) {
     let clientId = body.client_id;
@@ -40,8 +43,8 @@ export class Auth {
       throw new PixProblem('RequisicaoInvalida', 400, 'Requisição inválida.', `Escopos não suportados: ${invalidos.join(', ')}.`);
     }
     const token = randomBytes(24).toString('base64url');
-    this.tokens.set(token, { escopos: new Set(pedidos), expiraEm: Date.now() + VALIDADE_SEGUNDOS * 1000 });
-    return { access_token: token, token_type: 'Bearer', expires_in: VALIDADE_SEGUNDOS, scope: pedidos.join(' ') };
+    this.tokens.set(token, { escopos: new Set(pedidos), expiraEm: Date.now() + this.validadeSegundos * 1000 });
+    return { access_token: token, token_type: 'Bearer', expires_in: this.validadeSegundos, scope: pedidos.join(' ') };
   }
 
   /** preHandler do Fastify que exige token com o escopo da operação. */

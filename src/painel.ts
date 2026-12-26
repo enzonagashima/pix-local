@@ -32,12 +32,14 @@ export const PAINEL_HTML = `<!doctype html>
 <body>
 <header>
   <h1>Pix Local</h1>
+  <span class="tag" id="perfil" title="Banco emulado (PIX_LOCAL_PERFIL)"></span>
   <span class="muted" id="relogio"></span>
   <span style="flex:1"></span>
   <button class="sec" onclick="avancar(3600)">Relógio +1 h</button>
   <button class="sec" onclick="avancar(86400)">Relógio +1 dia</button>
   <button class="sec" onclick="resetar()">Zerar tudo</button>
 </header>
+<section id="manias" style="padding:0 24px" hidden></section>
 <main>
   <section><h2>Cobranças</h2><div id="cobs"></div></section>
   <section><h2>Webhooks enviados</h2><div id="webhooks"></div></section>
@@ -84,11 +86,22 @@ async function atualizar() {
   document.getElementById('relogio').textContent = 'Relógio: ' + new Date(relogio.agora).toLocaleString('pt-BR') +
     (relogio.deslocamentoSegundos ? ' (adiantado ' + Math.round(relogio.deslocamentoSegundos / 3600) + ' h)' : '');
   document.getElementById('cobs').innerHTML = cobs.length ? cobs.map(cardCob).join('') :
-    '<div class="vazio">Nenhuma cobrança ainda. Crie uma com <code>PUT /cob/{txid}</code> ou <code>POST /cob</code>.</div>';
+    '<div class="vazio">Nenhuma cobrança ainda. Crie uma com <code>PUT ' + esc(prefixo) + '/cob/{txid}</code> ou <code>POST ' + esc(prefixo) + '/cob</code>.</div>';
   document.getElementById('webhooks').innerHTML = entregas.length ? entregas.map(cardEntrega).join('') :
-    '<div class="vazio">Nenhum webhook enviado. Cadastre um com <code>PUT /webhook/{chave}</code>.</div>';
+    '<div class="vazio">Nenhum webhook enviado. Cadastre um com <code>PUT ' + esc(prefixo) + '/webhook/{chave}</code>.</div>';
 }
-atualizar();
+let prefixo = '';
+fetch('/_sim/perfil').then(json).then((p) => {
+  prefixo = p.prefixo;
+  document.getElementById('perfil').textContent = 'Perfil: ' + p.nome;
+  if (p.manias.length) {
+    const el = document.getElementById('manias');
+    el.hidden = false;
+    el.innerHTML = '<details class="card" style="margin-top:16px"><summary><strong>Como este banco difere da spec</strong> <span class="muted">(' + p.manias.length + ' diferenças documentadas)</span></summary><ul>' +
+      p.manias.map((m) => '<li><strong>' + esc(m.aspecto) + ':</strong> ' + esc(m.descricao) + ' <a href="' + esc(m.fonte) + '" target="_blank" rel="noopener">fonte</a></li>').join('') + '</ul></details>';
+  }
+  atualizar();
+});
 setInterval(atualizar, 2000);
 </script>
 </body>

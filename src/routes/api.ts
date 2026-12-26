@@ -55,7 +55,7 @@ export function apiRoutes(app: FastifyInstance, svc: PixService, auth: Auth) {
 
   // ----- Webhooks
   app.put<P<'chave'>>('/webhook/:chave', { preHandler: auth.exigir('webhook.write') }, async (req, reply) => {
-    svc.configurarWebhook(req.params.chave, req.body);
+    svc.configurarWebhook(req.params.chave, req.body, req.headers);
     return reply.code(200).send(); // a spec documenta 200 sem corpo (e 204 só no DELETE)
   });
 

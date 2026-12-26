@@ -5,6 +5,7 @@ import { loadConfig, type Config } from './config.js';
 import { PixProblem, Problemas } from './errors.js';
 import { JwsSigner } from './jws.js';
 import { PAINEL_HTML } from './painel.js';
+import { obterPerfil, type PerfilBanco } from './perfis/index.js';
 import { PixService } from './pix-service.js';
 import { apiRoutes } from './routes/api.js';
 import { simRoutes } from './routes/sim.js';
@@ -18,15 +19,23 @@ export interface PixLocal {
   store: Store;
   clock: Clock;
   config: Config;
+  perfil: PerfilBanco;
 }
 
 export function buildApp(overrides: Partial<Config> = {}, opts: { logger?: boolean } = {}): PixLocal {
   const config = { ...loadConfig(), ...overrides };
+  const perfil = obterPerfil(config.perfil);
+  // A política de reenvio do webhook vem do perfil, a menos que tenha sido configurada explicitamente.
+  const webhookConfig = {
+    ...config.webhook,
+    ...(overrides.webhook === undefined && process.env.PIX_LOCAL_WEBHOOK_TENTATIVAS === undefined && perfil.webhook.tentativas !== undefined && { maxTentativas: perfil.webhook.tentativas }),
+    ...(overrides.webhook === undefined && process.env.PIX_LOCAL_WEBHOOK_INTERVALO_MS === undefined && perfil.webhook.intervaloBaseMs !== undefined && { intervaloBaseMs: perfil.webhook.intervaloBaseMs }),
+  };
   const store = new Store();
   const clock = new Clock();
-  const auth = new Auth(config);
-  const webhooks = new WebhookDispatcher(store, clock, config.webhook);
-  const svc = new PixService(store, clock, config, webhooks);
+  const auth = new Auth(config, perfil.oauth.expiresIn);
+  const webhooks = new WebhookDispatcher(store, clock, webhookConfig, perfil.webhook);
+  const svc = new PixService(store, clock, config, webhooks, perfil);
   const jws = new JwsSigner(`http://${config.publicHost}/jwks`);
 
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 1024 * 1024 });
@@ -48,14 +57,16 @@ export function buildApp(overrides: Partial<Config> = {}, opts: { logger?: boole
       req.log.error(error);
       problema = new PixProblem('ServicoIndisponivel', 500, 'Erro interno.', 'Erro inesperado no emulador. Abra uma issue com os passos para reproduzir.');
     }
-    return reply.code(problema.status).type('application/problem+json').send(problema.toJSON());
+    const { corpo, contentType } = perfil.erros.formatar(problema);
+    return reply.code(problema.status).type(contentType).send(corpo);
   });
 
-  app.setNotFoundHandler((_req, reply) =>
-    reply.code(404).type('application/problem+json').send(Problemas.naoEncontrado().toJSON()),
-  );
+  app.setNotFoundHandler((_req, reply) => {
+    const { corpo, contentType } = perfil.erros.formatar(Problemas.naoEncontrado());
+    return reply.code(404).type(contentType).send(corpo);
+  });
 
-  app.post<{ Body: Record<string, string> | undefined }>('/oauth/token', async (req) =>
+  app.post<{ Body: Record<string, string> | undefined }>(perfil.oauth.rota, async (req) =>
     auth.emitir(req.body ?? {}, req.headers.authorization),
   );
 
@@ -65,13 +76,29 @@ export function buildApp(overrides: Partial<Config> = {}, opts: { logger?: boole
   );
   app.get('/jwks', async () => jws.jwks());
 
-  app.get('/saude', async () => ({ status: 'ok', especificacao: specVersion(), agora: clock.now().toISOString() }));
+  app.get('/saude', async () => ({ status: 'ok', especificacao: specVersion(), perfil: perfil.id, agora: clock.now().toISOString() }));
   app.get('/', async (_req, reply) => reply.type('text/html; charset=utf-8').send(PAINEL_HTML));
 
-  apiRoutes(app, svc, auth);
-  simRoutes(app, { svc, store, clock, auth });
+  // Rotas da API Pix sob o prefixo do banco (a spec não tem prefixo; bancos usam /v2, /pix/v2...).
+  app.register(
+    async (api) => {
+      for (const requisito of perfil.requisitos ?? []) {
+        api.addHook('onRequest', async (req) => {
+          const valor = requisito.em === 'query'
+            ? (req.query as Record<string, unknown>)[requisito.nome]
+            : req.headers[requisito.nome.toLowerCase()];
+          if (valor === undefined || valor === '') {
+            throw new PixProblem('RequisicaoInvalida', requisito.status, 'Requisição inválida.', requisito.mensagem);
+          }
+        });
+      }
+      apiRoutes(api, svc, auth);
+    },
+    { prefix: perfil.rotas.prefixo },
+  );
+  simRoutes(app, { svc, store, clock, auth, perfil });
 
   app.addHook('onClose', async () => svc.aguardar());
 
-  return { app, svc, store, clock, config };
+  return { app, svc, store, clock, config, perfil };
 }

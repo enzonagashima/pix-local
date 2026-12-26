@@ -1,12 +1,13 @@
 import type { Clock } from './clock.js';
 import type { Config } from './config.js';
+import type { PerfilBanco } from './perfis/index.js';
 import type { Entrega, Store } from './store.js';
 
 const MAX_ENTREGAS_GUARDADAS = 500;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Entrega notificações em `{webhookUrl}/pix`, como manda a especificação,
+ * Entrega notificações na URL que o perfil monta (na spec, `{webhookUrl}/pix`),
  * com novas tentativas e backoff exponencial. Todo o histórico fica visível em GET /_sim/webhooks.
  */
 export class WebhookDispatcher {
@@ -16,6 +17,7 @@ export class WebhookDispatcher {
     private readonly store: Store,
     private readonly clock: Clock,
     private readonly config: Config['webhook'],
+    private readonly perfil: PerfilBanco['webhook'],
   ) {}
 
   notificar(chave: string, corpo: unknown): Entrega | undefined {
@@ -24,7 +26,7 @@ export class WebhookDispatcher {
 
     const entrega: Entrega = {
       id: this.store.nextEntregaId(),
-      url: `${webhook.webhookUrl.replace(/\/+$/, '')}/pix`,
+      url: this.perfil.montarUrl(webhook.webhookUrl),
       chave,
       corpo,
       status: 'pendente',
@@ -45,7 +47,7 @@ export class WebhookDispatcher {
       try {
         const res = await fetch(entrega.url, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'user-agent': 'pix-local' },
+          headers: { 'content-type': 'application/json', 'user-agent': 'pix-local', ...this.perfil.cabecalhosEnviados },
           body: JSON.stringify(entrega.corpo),
           signal: AbortSignal.timeout(this.config.timeoutMs),
         });

@@ -4,14 +4,30 @@ import type { Auth } from '../auth.js';
 import type { Clock } from '../clock.js';
 import type { PixService } from '../pix-service.js';
 import type { Store } from '../store.js';
+import { PERFIS, type PerfilBanco } from '../perfis/index.js';
 import { Problemas } from '../errors.js';
 
 /**
  * Rotas de simulação, que não existem na API Pix: fazem o papel do pagador,
  * do relógio e do "banco por dentro". Ficam sob /_sim e não exigem token.
  */
-export function simRoutes(app: FastifyInstance, deps: { svc: PixService; store: Store; clock: Clock; auth: Auth }) {
-  const { svc, store, clock, auth } = deps;
+export function simRoutes(app: FastifyInstance, deps: { svc: PixService; store: Store; clock: Clock; auth: Auth; perfil: PerfilBanco }) {
+  const { svc, store, clock, auth, perfil } = deps;
+
+  const descrever = (p: PerfilBanco) => ({
+    id: p.id,
+    nome: p.nome,
+    resumo: p.resumo,
+    documentacao: p.documentacao,
+    prefixo: p.rotas.prefixo,
+    rotaToken: p.oauth.rota,
+    validadeToken: p.oauth.expiresIn,
+    requisitos: p.requisitos ?? [],
+    manias: p.manias,
+  });
+
+  app.get('/_sim/perfil', async () => descrever(perfil));
+  app.get('/_sim/perfis', async () => Object.values(PERFIS).map(descrever));
 
   app.post<{ Params: { txid: string }; Body: { valor?: string; infoPagador?: string } | undefined }>(
     '/_sim/cob/:txid/pagar',
