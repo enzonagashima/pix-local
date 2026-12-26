@@ -4,6 +4,7 @@ import type { Auth } from '../auth.js';
 import type { Clock } from '../clock.js';
 import type { PixService } from '../pix-service.js';
 import type { Pagador, Store } from '../store.js';
+import { SEM_CAOS, type WebhookDispatcher } from '../webhooks.js';
 import type { LimitadorDeTaxa } from '../limites.js';
 import { PERFIS, type PerfilBanco } from '../perfis/index.js';
 import { Problemas } from '../errors.js';
@@ -12,8 +13,8 @@ import { Problemas } from '../errors.js';
  * Rotas de simulação, que não existem na API Pix: fazem o papel do pagador,
  * do relógio e do "banco por dentro". Ficam sob /_sim e não exigem token.
  */
-export function simRoutes(app: FastifyInstance, deps: { svc: PixService; store: Store; clock: Clock; auth: Auth; perfil: PerfilBanco; limitador?: LimitadorDeTaxa }) {
-  const { svc, store, clock, auth, perfil, limitador } = deps;
+export function simRoutes(app: FastifyInstance, deps: { svc: PixService; store: Store; clock: Clock; auth: Auth; perfil: PerfilBanco; limitador?: LimitadorDeTaxa; webhooks?: WebhookDispatcher }) {
+  const { svc, store, clock, auth, perfil, limitador, webhooks } = deps;
 
   const descrever = (p: PerfilBanco) => ({
     id: p.id,
@@ -47,6 +48,23 @@ export function simRoutes(app: FastifyInstance, deps: { svc: PixService; store: 
 
   app.get('/_sim/webhooks', async () => store.entregas);
 
+  const caosInicial = webhooks ? { ...webhooks.caos } : SEM_CAOS; // o reset volta ao que veio de PIX_LOCAL_CAOS
+  app.get('/_sim/caos', async () => webhooks?.caos ?? SEM_CAOS);
+  app.put<{ Body: Partial<Record<'atrasoMs' | 'duplicar' | 'desordemMs', unknown>> | undefined }>('/_sim/caos', async (req) => {
+    if (!webhooks) throw Problemas.simulacao(400, 'CaosIndisponivel', 'Caos indisponível.');
+    const novo = { ...SEM_CAOS };
+    for (const campo of ['atrasoMs', 'duplicar', 'desordemMs'] as const) {
+      const valor = req.body?.[campo];
+      if (valor === undefined) continue;
+      if (typeof valor !== 'number' || !Number.isFinite(valor) || valor < 0 || (campo === 'duplicar' && valor > 1)) {
+        throw Problemas.simulacao(400, 'CaosInvalido', `${campo} deve ser um número >= 0${campo === 'duplicar' ? ' e <= 1' : ''}.`);
+      }
+      novo[campo] = valor;
+    }
+    webhooks.caos = novo;
+    return novo;
+  });
+
   app.get('/_sim/relogio', async () => ({ agora: clock.now().toISOString(), deslocamentoSegundos: clock.offsetSeconds }));
 
   app.post<{ Body: { segundos?: number } | undefined }>('/_sim/relogio/avancar', async (req) => {
@@ -64,6 +82,7 @@ export function simRoutes(app: FastifyInstance, deps: { svc: PixService; store: 
     clock.reset();
     auth.reset();
     limitador?.reset();
+    if (webhooks) webhooks.caos = { ...caosInicial };
     return reply.code(204).send();
   });
 }

@@ -1,0 +1,16 @@
+{
+  "banco": "Banrisul",
+  "id": "banrisul",
+  "consultado_em": "2026-12-26",
+  "documentacao_principal": "https://developers.banrisul.com.br/",
+  "achados": [
+    {
+      "aspecto": "cobranca.expiracao_padrao",
+      "comportamento": "Manual Pix Cobrança para Recebedores, p. 16 (tabela/descrição de QR Code dinâmico imediato): a cobrança imediata expira por padrão em 24 horas, e o recebedor pode alterar esse tempo. Coincide com o padrão de 86400 s da spec BACEN.",
+      "valor": 86400,
+      "fonte": "https://lp.banrisul.com.br/bdg/link/midias/49205_Manual-Pix-Cobranca-para-Recebedores.pdf",
+      "confianca": "alta"
+    }
+  ],
+  "nao_encontrado": []
+}

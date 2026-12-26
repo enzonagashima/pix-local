@@ -76,6 +76,8 @@ export interface Entrega {
   corpo: unknown;
   status: 'pendente' | 'entregue' | 'falhou';
   tentativas: Tentativa[];
+  /** Cópia criada pelo cenário de caos "duplicar". */
+  duplicada?: boolean;
 }
 
 /** Estado do emulador, todo em memória: reiniciar o processo (ou POST /_sim/reset) zera tudo. */

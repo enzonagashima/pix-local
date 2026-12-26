@@ -1,3 +1,5 @@
+import { lerCaos, type Caos } from './webhooks.js';
+
 export interface Config {
   /** Banco emulado (PIX_LOCAL_PERFIL). "bacen" segue a spec oficial sem manias. */
   perfil: string;
@@ -22,6 +24,8 @@ export interface Config {
   webhook: { maxTentativas: number; intervaloBaseMs: number; timeoutMs: number };
   /** Tempo até a devolução sair de EM_PROCESSAMENTO. */
   devolucaoDelayMs: number;
+  /** Caos nas notificações (PIX_LOCAL_CAOS="atraso=2000,duplicar=0.3,desordem=5000"). */
+  caos: Caos;
 }
 
 export const CHAVE_PADRAO = 'pixlocal@exemplo.com.br';
@@ -51,5 +55,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       timeoutMs: Number(env.PIX_LOCAL_WEBHOOK_TIMEOUT_MS ?? 5000),
     },
     devolucaoDelayMs: Number(env.PIX_LOCAL_DEVOLUCAO_DELAY_MS ?? 1000),
+    caos: lerCaos(env.PIX_LOCAL_CAOS),
   };
 }
