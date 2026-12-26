@@ -8,6 +8,9 @@ COPY src ./src
 RUN npm run build && npm prune --omit=dev
 
 FROM node:22-alpine
+LABEL org.opencontainers.image.source="https://github.com/enzonagashima/pix-local" \
+      org.opencontainers.image.description="Emulador local da API Pix do Banco Central, com perfis de banco" \
+      org.opencontainers.image.licenses="MIT"
 WORKDIR /app
 ENV NODE_ENV=production PORT=8080
 COPY --from=build /app/node_modules ./node_modules

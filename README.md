@@ -3,12 +3,17 @@
 **Emulador local da API Pix do Banco Central.** Suba com um comando e teste cobranças, QR Code, webhooks e devoluções sem sandbox de banco, sem certificado e sem esperar.
 
 [![CI](https://github.com/enzonagashima/pix-local/actions/workflows/ci.yml/badge.svg)](https://github.com/enzonagashima/pix-local/actions/workflows/ci.yml)
-![Spec](https://img.shields.io/badge/spec%20BACEN-v2.11.0--rc1-0f7b5f)
+![Spec](https://img.shields.io/badge/spec%20BACEN-v2.11.0-0f7b5f)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)
 
 ```bash
-docker compose up        # ou: npx tsx src/cli.ts
+docker run --rm -p 8080:8080 ghcr.io/enzonagashima/pix-local
+
+# como o Banco Inter, com as rotas de sandbox:
+docker run --rm -p 8080:8080 -e PIX_LOCAL_PERFIL=inter -e PIX_LOCAL_HOMOLOGACAO=on ghcr.io/enzonagashima/pix-local
 ```
+
+Ou, com o código: `docker compose up` ou `npm install && npx tsx src/cli.ts`.
 
 Abra **http://localhost:8080** para ver o painel: as cobranças com QR Code, um botão "Pagar como cliente" e cada webhook enviado.
 

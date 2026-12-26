@@ -19,7 +19,7 @@ type AjvInstance = InstanceType<typeof Ajv>;
 
 /**
  * A spec oficial escreve alguns padrões como literal de regex JavaScript, com barras:
- * `pattern: "/^\\d{11}$/"` (CPF) e `"/^\\d{7}$/"` (código de município), 14 ocorrências na v2.11.0-rc1.
+ * `pattern: "/^\\d{11}$/"` (CPF) e `"/^\\d{7}$/"` (código de município), 14 ocorrências, presentes da v2.11.0-rc1 à v2.11.0 final.
  * Em JSON Schema isso exige as barras no texto, e NENHUM CPF válido passaria.
  * Corrigimos só em memória, tirando as barras; o arquivo oficial continua intacto (ver DECISOES D6).
  */

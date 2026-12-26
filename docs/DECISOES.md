@@ -134,3 +134,7 @@ O resultado mostrou por que a regra importa: os portais do Inter, do BB e do Sic
 - **Limites de taxa** (Efí 500 req/s nos PUT/POST; Inter 5/min no token, 120/min no `cob.write`, 10/min nas demais): documentados, mas não aplicados. Bom candidato a uma opção `PIX_LOCAL_LIMITES=on`.
 - **Chave telefone sem "+" no Inter** e o objeto `gnExtras` da Efí no corpo do webhook: documentados, ainda não emulados.
 - **Itens da lista de callbacks do Inter:** a doc mostra só `data: [{}]`; o emulador devolve os próprios campos de entrega e diz isso no código.
+
+## D16. Spec atualizada para a 2.11.0 final
+
+A versão final saiu em 18/12/2026. Trocamos a cópia em `spec/` pela final e os 76 testes passaram sem mudança: os defeitos de D4 a D9 continuam lá (conferido ao preparar as issues), então os desvios declarados seguem valendo.
