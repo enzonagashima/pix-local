@@ -3,6 +3,8 @@ export interface Config {
   perfil: string;
   /** Liga os comportamentos de homologação do perfil (PIX_LOCAL_HOMOLOGACAO=on). */
   homologacao: boolean;
+  /** Aplica os limites de requisição documentados pelo banco (PIX_LOCAL_LIMITES=on). */
+  limites: boolean;
   port: number;
   host: string;
   /** Endereço público do emulador, sem esquema: vai no QR Code e no campo `location`. */
@@ -29,6 +31,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     perfil: env.PIX_LOCAL_PERFIL ?? 'bacen',
     homologacao: env.PIX_LOCAL_HOMOLOGACAO === 'on',
+    limites: env.PIX_LOCAL_LIMITES === 'on',
     port,
     host: env.HOST ?? '0.0.0.0',
     publicHost: env.PIX_LOCAL_PUBLIC_HOST ?? `localhost:${port}`,

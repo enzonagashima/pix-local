@@ -1,0 +1,10 @@
+{
+  "banco": "Cielo",
+  "id": "cielo",
+  "consultado_em": "2026-12-26",
+  "documentacao_principal": "https://developercielo.github.io/en/manual/apipix",
+  "achados": [
+    {"aspecto": "cobranca.txid", "comportamento": "txid de 26 a 35 caracteres alfanuméricos (A-Z, a-z, 0-9), igual à spec BACEN para cob.", "valor": "[a-zA-Z0-9]{26,35}", "fonte": "https://developercielo.github.io/en/manual/apipix", "confianca": "alta"}
+  ],
+  "nao_encontrado": []
+}

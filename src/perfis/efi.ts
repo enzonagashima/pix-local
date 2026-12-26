@@ -22,9 +22,11 @@ export const efi: PerfilBanco = {
     { aspecto: 'Webhook: reenvio', descricao: '9 tentativas: a primeira imediata, depois 5, 5, 5, 10, 20, 40, 80 e 160 min. No emulador cada minuto vira 1 s.', fonte: `${DOC}/webhooks` },
     { aspecto: 'Webhook: mTLS', descricao: 'O cadastro aceita o cabeçalho x-skip-mtls-checking. O emulador não usa mTLS, então só aceita o cabeçalho.', fonte: 'https://dev.efipay.com.br/en/docs/api-pix/webhooks/' },
     { aspecto: 'QR Code', descricao: 'Rota extra GET /v2/loc/{id}/qrcode devolve qrcode (copia e cola), imagemQrcode (SVG em data URI base64) e linkVisualizacao.', fonte: `${DOC}/payload-locations` },
+    { aspecto: 'Limites', descricao: 'Com PIX_LOCAL_LIMITES=on: 500 requisições por segundo nos PUT e POST da API Pix; estourou, responde 429 com Retry-After.', fonte: 'https://dev.efipay.com.br/docs/api-pix/limites-de-consumo' },
     { aspecto: 'Homologação', descricao: 'Com PIX_LOCAL_HOMOLOGACAO=on, cobranças de até R$ 10,00 são pagas sozinhas e disparam webhook; acima disso ficam ATIVA.', fonte: `${DOC}/cobrancas-imediatas` },
   ],
   rotas: { prefixo: '/v2' },
+  limites: [{ rota: /^\/v2\//, metodos: ['PUT', 'POST'], janelaMs: 1000, maximo: 500 }],
   oauth: {
     rota: '/oauth/token',
     expiresIn: 3600,

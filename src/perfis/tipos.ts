@@ -24,6 +24,17 @@ export interface Requisito {
   mensagem: string;
 }
 
+/** Limite de requisições documentado pelo banco, aplicado com PIX_LOCAL_LIMITES=on. */
+export interface LimiteDeTaxa {
+  /** Testada contra o caminho da rota (template do Fastify, com prefixo), ex.: /^\/pix\/v2\/webhook/. */
+  rota: RegExp;
+  metodos?: string[];
+  janelaMs: number;
+  maximo: number;
+  /** Limite do sandbox, quando o banco documenta um diferente (usado com PIX_LOCAL_HOMOLOGACAO=on). */
+  maximoHomologacao?: number;
+}
+
 export interface RespostaDeErro {
   corpo: unknown;
   contentType: string;
@@ -56,6 +67,8 @@ export interface PerfilBanco {
     escopoObrigatorio?: boolean;
   };
   requisitos?: Requisito[];
+  /** Regras em ordem: vale a primeira que casar. Cada rota+método tem seu próprio contador. */
+  limites?: LimiteDeTaxa[];
   webhook: {
     /** Monta a URL chamada a partir da URL cadastrada. A spec manda acrescentar "/pix". */
     montarUrl(webhookUrl: string): string;

@@ -4,6 +4,7 @@ import { Clock } from './clock.js';
 import { loadConfig, type Config } from './config.js';
 import { PixProblem, Problemas } from './errors.js';
 import { JwsSigner } from './jws.js';
+import { aplicarLimites, LimitadorDeTaxa } from './limites.js';
 import { PAINEL_HTML } from './painel.js';
 import { obterPerfil, type PerfilBanco } from './perfis/index.js';
 import { PixService } from './pix-service.js';
@@ -69,6 +70,9 @@ export function buildApp(overrides: ConfigParcial = {}, opts: { logger?: boolean
     return reply.code(404).type(contentType).send(corpo);
   });
 
+  const limitador = new LimitadorDeTaxa(perfil.limites ?? [], config.homologacao);
+  if (config.limites) aplicarLimites(app, perfil, limitador);
+
   app.post<{ Body: Record<string, string> | undefined }>(perfil.oauth.rota, async (req) =>
     auth.emitir(req.body ?? {}, req.headers.authorization),
   );
@@ -100,7 +104,7 @@ export function buildApp(overrides: ConfigParcial = {}, opts: { logger?: boolean
     },
     { prefix: perfil.rotas.prefixo },
   );
-  simRoutes(app, { svc, store, clock, auth, perfil });
+  simRoutes(app, { svc, store, clock, auth, perfil, limitador });
 
   app.addHook('onClose', async () => svc.aguardar());
 

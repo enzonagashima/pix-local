@@ -27,9 +27,17 @@ export const inter: PerfilBanco = {
     { aspecto: 'Webhook: cadastro', descricao: 'A webhookUrl precisa começar com https://, e o PUT /webhook/{chave} responde 204 (a spec documenta 200).', fonte: DOC_PIX },
     { aspecto: 'Webhook: reenvio', descricao: 'Se o servidor falhar, até 4 novas tentativas com intervalos de 20, 30, 60 e 120 min. No emulador cada minuto vira 1 s.', fonte: DOC_PIX },
     { aspecto: 'Webhook: callbacks', descricao: 'GET /pix/v2/webhook/callbacks lista os envios (paginado, de 10 a 50 por página) e POST /pix/v2/webhook/callbacks/retry reenvia até 50 txids.', fonte: DOC_PIX },
+    { aspecto: 'Limites', descricao: 'Com PIX_LOCAL_LIMITES=on: token 5/min; maioria das rotas 120/min em produção e 10/min no sandbox; webhook 10/min; pagamentos do sandbox 10/min; reenvio de callbacks 5/min. Estourou, responde 429 com Retry-After.', fonte: DOC_PIX },
     { aspecto: 'Sandbox', descricao: 'Com PIX_LOCAL_HOMOLOGACAO=on: POST /pix/v2/cob/pagar/{txid} com {"valor": número} paga a cobrança e devolve {"e2e"}; POST /pix/v2/sandbox/cob/pagamento paga pelo copia e cola.', fonte: DOC_PIX },
   ],
   rotas: { prefixo: '/pix/v2' },
+  limites: [
+    { rota: /^\/oauth\/v2\/token$/, janelaMs: 60_000, maximo: 5 },
+    { rota: /^\/pix\/v2\/(cobv?\/pagar\/|sandbox\/cob\/pagamento)/, janelaMs: 60_000, maximo: 10 },
+    { rota: /^\/pix\/v2\/webhook\/callbacks\/retry$/, janelaMs: 60_000, maximo: 5 },
+    { rota: /^\/pix\/v2\/webhook/, janelaMs: 60_000, maximo: 10 },
+    { rota: /^\/pix\/v2\//, janelaMs: 60_000, maximo: 120, maximoHomologacao: 10 },
+  ],
   oauth: {
     rota: '/oauth/v2/token',
     expiresIn: 3600,

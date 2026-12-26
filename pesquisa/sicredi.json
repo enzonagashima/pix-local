@@ -1,0 +1,13 @@
+{
+  "banco": "Sicredi",
+  "id": "sicredi",
+  "consultado_em": "2026-12-26",
+  "documentacao_principal": "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf",
+  "achados": [
+    {"aspecto": "rotas.base", "comportamento": "Produção em https://api-pix.sicredi.com.br (guia técnico, p.11-12). Homologação só aparece como host api-pix-h.sicredi.com.br dentro de uma mensagem de erro 403 (p.43); não há base de homologação documentada.", "valor": {"producao": "https://api-pix.sicredi.com.br", "homologacao": "api-pix-h.sicredi.com.br"}, "fonte": "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf", "confianca": "alta"},
+    {"aspecto": "rotas.prefixo", "comportamento": "Recursos Pix ficam sob /api/v2 (guia técnico p.12: base https://api-pix.sicredi.com.br/api/v2). O guia também cita /api/v3/cob/{id} (p.12) e /v3/cob nas rotas de Pix Automático (p.33-39), indicando versão v3 para cob.", "valor": "/api/v2", "fonte": "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf", "confianca": "alta"},
+    {"aspecto": "oauth.rota", "comportamento": "Token em POST /oauth/token, fora do prefixo /api/v2 (guia técnico p.11).", "valor": "/oauth/token", "fonte": "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf", "confianca": "alta"},
+    {"aspecto": "oauth.autenticacao", "comportamento": "client_credentials com Authorization Basic base64(client_id:client_secret), corpo x-www-form-urlencoded com grant_type e scope; escopos separados por espaço ou '+' (guia técnico p.11).", "valor": "Basic + form (grant_type, scope)", "fonte": "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf", "confianca": "alta"}
+  ],
+  "nao_encontrado": []
+}

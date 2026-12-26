@@ -1,0 +1,11 @@
+{
+  "banco": "Bradesco",
+  "id": "bradesco",
+  "consultado_em": "2026-12-26",
+  "documentacao_principal": "https://wspf.banco.bradesco/wsValidadorUniversal/Content/Pdf/Layout_API_PIX.pdf",
+  "achados": [
+    {"aspecto": "rotas.base", "comportamento": "Manual 2.6.1 v07 (out/2022), p. 9-10: homologação em qrpix-h.bradesco.com.br e produção em qrpix.bradesco.com.br.", "valor": {"producao": "https://qrpix.bradesco.com.br", "homologacao": "https://qrpix-h.bradesco.com.br"}, "fonte": "https://wspf.banco.bradesco/wsValidadorUniversal/Content/Pdf/Layout_API_PIX.pdf", "confianca": "alta"},
+    {"aspecto": "rotas.prefixo", "comportamento": "Manual 2.6.1 v07, p. 10: rotas no formato <base>/v2/<recurso>.", "valor": "/v2", "fonte": "https://wspf.banco.bradesco/wsValidadorUniversal/Content/Pdf/Layout_API_PIX.pdf", "confianca": "alta"}
+  ],
+  "nao_encontrado": []
+}
