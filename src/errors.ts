@@ -56,6 +56,14 @@ export const Problemas = {
       violacoes,
     ),
 
+  cobvNaoEncontrada: () =>
+    new PixProblem('CobVNaoEncontrada', 404, 'Cobrança não encontrada.', 'Cobrança com vencimento não encontrada para o txid informado.'),
+  cobvOperacaoInvalida: (violacoes: Violacao[]) =>
+    new PixProblem('CobVOperacaoInvalida', 400, 'Cobrança inválida.', 'A requisição que busca alterar ou criar uma cobrança com vencimento não respeita o _schema_ ou está semanticamente errada.', violacoes),
+  cobvConsultaInvalida: (violacoes: Violacao[]) =>
+    new PixProblem('CobVConsultaInvalida', 400, 'Consulta inválida.', 'Os parâmetros de consulta à lista de cobranças com vencimento não respeitam o _schema_ ou não fazem sentido semanticamente.', violacoes),
+  cobPayloadOperacaoInvalida: (violacoes: Violacao[]) =>
+    new PixProblem('CobPayloadOperacaoInvalida', 400, 'Requisição inválida.', 'A cobrança existe, mas a requisição é inválida.', violacoes),
   pixNaoEncontrado: () => new PixProblem('PixNaoEncontrado', 404, 'Pix não encontrado.', 'Pix não encontrado para o e2eid informado.'),
   pixConsultaInvalida: (violacoes: Violacao[]) =>
     new PixProblem('PixConsultaInvalida', 400, 'Consulta inválida.', 'Os parâmetros de consulta à lista de Pix não respeitam o _schema_ ou não fazem sentido semanticamente.', violacoes),

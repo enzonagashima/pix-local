@@ -3,7 +3,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Config } from './config.js';
 import { PixProblem, Problemas } from './errors.js';
 
-export const ESCOPOS = ['cob.read', 'cob.write', 'pix.read', 'pix.write', 'webhook.read', 'webhook.write', 'payloadlocation.read'] as const;
+export const ESCOPOS = ['cob.read', 'cob.write', 'cobv.read', 'cobv.write', 'pix.read', 'pix.write', 'webhook.read', 'webhook.write', 'payloadlocation.read'] as const;
 export type Escopo = (typeof ESCOPOS)[number];
 
 

@@ -14,6 +14,9 @@ const DESVIOS_DECLARADOS = (e: ErrorObject, rota: string) =>
   (e.keyword === 'format' && e.params.format === 'uri' && /\/location$/.test(e.instancePath)) ||
   // D9: CobsConsultadas exige `idCob`, campo que não é definido em nenhum lugar da spec
   (e.keyword === 'required' && e.params.missingProperty === 'idCob' && /^\/cobs\/\d+$/.test(e.instancePath)) ||
+  // D18: DadosRecebedor põe logradouro/cidade/uf/cep como obrigatórios na RAIZ da cobv, não dentro de
+  // `recebedor` (nenhum exemplo oficial faz isso; todos os exemplos põem o endereço dentro de recebedor)
+  (e.keyword === 'required' && ['logradouro', 'cidade', 'uf', 'cep'].includes(String(e.params.missingProperty)) && (e.instancePath === '' || /^\/cobs\/\d+$/.test(e.instancePath)) && rota.startsWith('/cobv')) ||
   // D9: PixConsultados exige `cobs`, mas a propriedade (e o exemplo oficial) é `pix`
   (e.keyword === 'required' && e.params.missingProperty === 'cobs' && e.instancePath === '' && rota === '/pix');
 

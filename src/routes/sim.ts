@@ -5,6 +5,7 @@ import type { Clock } from '../clock.js';
 import type { PixService } from '../pix-service.js';
 import type { Pagador, Store } from '../store.js';
 import { SEM_CAOS, type WebhookDispatcher } from '../webhooks.js';
+import type { CobvService } from '../cobv-service.js';
 import type { LimitadorDeTaxa } from '../limites.js';
 import { PERFIS, type PerfilBanco } from '../perfis/index.js';
 import { Problemas } from '../errors.js';
@@ -13,8 +14,16 @@ import { Problemas } from '../errors.js';
  * Rotas de simulação, que não existem na API Pix: fazem o papel do pagador,
  * do relógio e do "banco por dentro". Ficam sob /_sim e não exigem token.
  */
-export function simRoutes(app: FastifyInstance, deps: { svc: PixService; store: Store; clock: Clock; auth: Auth; perfil: PerfilBanco; limitador?: LimitadorDeTaxa; webhooks?: WebhookDispatcher }) {
-  const { svc, store, clock, auth, perfil, limitador, webhooks } = deps;
+export function simRoutes(app: FastifyInstance, deps: { svc: PixService; store: Store; clock: Clock; auth: Auth; perfil: PerfilBanco; limitador?: LimitadorDeTaxa; webhooks?: WebhookDispatcher; cobv?: CobvService }) {
+  const { svc, store, clock, auth, perfil, limitador, webhooks, cobv } = deps;
+
+  app.post<{ Params: { txid: string }; Body: { data?: string; infoPagador?: string; pagador?: Pagador } | undefined }>(
+    '/_sim/cobv/:txid/pagar',
+    async (req, reply) => {
+      if (!cobv || perfil.semCobv) throw Problemas.simulacao(404, 'SemCobv', 'Este perfil não tem cobrança com vencimento.');
+      return reply.code(201).send(svc.pixJson(cobv.pagar(req.params.txid, req.body ?? {})));
+    },
+  );
 
   const descrever = (p: PerfilBanco) => ({
     id: p.id,

@@ -427,7 +427,7 @@ export class PixService {
 
   payloadPorToken(token: string) {
     const loc = this.store.locsPorToken.get(token);
-    const cob = loc?.txid ? this.store.cobs.get(loc.txid) : undefined;
+    const cob = loc?.txid && loc.tipoCob === 'cob' ? this.store.cobs.get(loc.txid) : undefined;
     if (!cob) throw Problemas.cobPayloadNaoEncontrado();
     return {
       calendario: {

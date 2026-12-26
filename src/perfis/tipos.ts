@@ -103,6 +103,8 @@ export interface PerfilBanco {
     /** GET /pix sem resultado responde 404 em vez de lista vazia. */
     listaPixVazia404?: boolean;
   };
+  /** O banco não oferece cobrança com vencimento (/cobv). */
+  semCobv?: boolean;
   /** Rotas próprias do banco, registradas sob o mesmo prefixo da API. */
   rotasExtras?(api: FastifyInstance, ctx: ContextoRotas): void;
   /** Comportamentos do ambiente de homologação do banco, ligados com PIX_LOCAL_HOMOLOGACAO=on. */

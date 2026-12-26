@@ -4,7 +4,7 @@ export type DevolucaoStatus = 'EM_PROCESSAMENTO' | 'DEVOLVIDO' | 'NAO_REALIZADO'
 export interface Loc {
   id: number;
   location: string;
-  tipoCob: 'cob';
+  tipoCob: 'cob' | 'cobv';
   criacao: string;
   token: string;
   txid?: string;
@@ -23,6 +23,20 @@ export interface Cob {
   infoAdicionais?: { nome: string; valor: string }[];
   /** Repassado como veio: o emulador não calcula tributos (Split Tributário). */
   tributo?: unknown;
+  pix: string[];
+}
+
+export interface Cobv {
+  txid: string;
+  revisao: number;
+  status: CobStatus;
+  calendario: { criacao: string; dataDeVencimento: string; validadeAposVencimento: number };
+  locId: number;
+  devedor: { cpf?: string; cnpj?: string; nome: string; [extra: string]: unknown };
+  valor: import('./cobv-calculo.js').ValorCobv;
+  chave: string;
+  solicitacaoPagador?: string;
+  infoAdicionais?: { nome: string; valor: string }[];
   pix: string[];
 }
 
@@ -83,6 +97,7 @@ export interface Entrega {
 /** Estado do emulador, todo em memória: reiniciar o processo (ou POST /_sim/reset) zera tudo. */
 export class Store {
   cobs = new Map<string, Cob>();
+  cobvs = new Map<string, Cobv>();
   locs = new Map<number, Loc>();
   locsPorToken = new Map<string, Loc>();
   pix = new Map<string, PixRecebido>();
@@ -103,6 +118,7 @@ export class Store {
 
   reset(): void {
     this.cobs.clear();
+    this.cobvs.clear();
     this.locs.clear();
     this.locsPorToken.clear();
     this.pix.clear();

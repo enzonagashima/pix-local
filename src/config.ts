@@ -21,6 +21,8 @@ export interface Config {
   cidadeRecebedor: string;
   /** CNPJ do recebedor: a spec exige `cnpj` em WebhookCompleto (ver DECISOES D8). */
   cnpjRecebedor: string;
+  /** Endereço do recebedor, exigido na cobrança com vencimento. */
+  enderecoRecebedor: { logradouro: string; uf: string; cep: string };
   webhook: { maxTentativas: number; intervaloBaseMs: number; timeoutMs: number };
   /** Tempo até a devolução sair de EM_PROCESSAMENTO. */
   devolucaoDelayMs: number;
@@ -49,6 +51,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     nomeRecebedor: env.PIX_LOCAL_NOME_RECEBEDOR ?? 'PIX LOCAL LTDA',
     cidadeRecebedor: env.PIX_LOCAL_CIDADE ?? 'SAO PAULO',
     cnpjRecebedor: env.PIX_LOCAL_CNPJ ?? '12345678000195',
+    enderecoRecebedor: {
+      logradouro: env.PIX_LOCAL_LOGRADOURO ?? 'Avenida Paulista, 1000',
+      uf: env.PIX_LOCAL_UF ?? 'SP',
+      cep: env.PIX_LOCAL_CEP ?? '01310100',
+    },
     webhook: {
       maxTentativas: Number(env.PIX_LOCAL_WEBHOOK_TENTATIVAS ?? 5),
       intervaloBaseMs: Number(env.PIX_LOCAL_WEBHOOK_INTERVALO_MS ?? 1000),

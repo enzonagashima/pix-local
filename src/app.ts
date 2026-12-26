@@ -7,7 +7,9 @@ import { JwsSigner } from './jws.js';
 import { aplicarLimites, LimitadorDeTaxa } from './limites.js';
 import { PAINEL_HTML } from './painel.js';
 import { obterPerfil, type PerfilBanco } from './perfis/index.js';
+import { CobvService } from './cobv-service.js';
 import { PixService } from './pix-service.js';
+import { cobvRoutes } from './routes/cobv.js';
 import { apiRoutes } from './routes/api.js';
 import { simRoutes } from './routes/sim.js';
 import { specVersion } from './spec.js';
@@ -17,6 +19,7 @@ import { WebhookDispatcher } from './webhooks.js';
 export interface PixLocal {
   app: FastifyInstance;
   svc: PixService;
+  cobv: CobvService;
   store: Store;
   clock: Clock;
   config: Config;
@@ -40,6 +43,7 @@ export function buildApp(overrides: ConfigParcial = {}, opts: { logger?: boolean
   const auth = new Auth(config, perfil.oauth.expiresIn, perfil.oauth.escoposExtras, perfil.oauth.escopoObrigatorio, perfil.oauth.statusEscopoNegado, perfil.oauth.camposExtras);
   const webhooks = new WebhookDispatcher(store, clock, webhookConfig, perfil.webhook, { ...config.caos });
   const svc = new PixService(store, clock, config, webhooks, perfil);
+  const cobv = new CobvService(store, clock, config, webhooks, svc);
   const jws = new JwsSigner(`http://${config.publicHost}/jwks`);
 
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 1024 * 1024 });
@@ -81,6 +85,9 @@ export function buildApp(overrides: ConfigParcial = {}, opts: { logger?: boolean
   app.get<{ Params: { token: string } }>('/qr/:token', async (req, reply) =>
     reply.type('application/jose').send(jws.sign(svc.payloadPorToken(req.params.token))),
   );
+  app.get<{ Params: { token: string }; Querystring: { DPP?: string; codMun?: string } }>('/qr/cobv/:token', async (req, reply) =>
+    reply.type('application/jose').send(jws.sign(cobv.payload(req.params.token, req.query))),
+  );
   app.get('/jwks', async () => jws.jwks());
 
   app.get('/saude', async () => ({ status: 'ok', especificacao: specVersion(), perfil: perfil.id, agora: clock.now().toISOString() }));
@@ -100,13 +107,14 @@ export function buildApp(overrides: ConfigParcial = {}, opts: { logger?: boolean
         });
       }
       apiRoutes(api, svc, auth, perfil);
+      if (!perfil.semCobv) cobvRoutes(api, cobv, auth);
       perfil.rotasExtras?.(api, { svc, store, auth, config, webhooks });
     },
     { prefix: perfil.rotas.prefixo },
   );
-  simRoutes(app, { svc, store, clock, auth, perfil, limitador, webhooks });
+  simRoutes(app, { svc, store, clock, auth, perfil, limitador, webhooks, cobv });
 
   app.addHook('onClose', async () => svc.aguardar());
 
-  return { app, svc, store, clock, config, perfil };
+  return { app, svc, cobv, store, clock, config, perfil };
 }
