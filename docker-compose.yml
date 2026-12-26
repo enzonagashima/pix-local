@@ -7,4 +7,6 @@ services:
     environment:
       # Endereço que vai dentro do QR Code; troque se o app que lê o QR roda em outro host.
       PIX_LOCAL_PUBLIC_HOST: localhost:8080
+      # PIX_LOCAL_PERFIL: inter       # bacen (padrão), efi ou inter
+      # PIX_LOCAL_HOMOLOGACAO: "on"   # rotas e comportamentos do sandbox do banco
       # PIX_LOCAL_AUTH: "off"   # descomente para dispensar o token OAuth2

@@ -105,3 +105,32 @@ O schema exige `cnpj`, com uma descrição copiada de outro lugar ("Filtro pelo 
 - **mTLS:** os bancos exigem certificado do cliente; localmente isso só atrapalha. O OAuth2 com escopos foi mantido porque erros de escopo são comuns na integração real.
 - **Persistência:** tudo em memória. Testes querem estado limpo; `POST /_sim/reset` zera tudo sem reiniciar o processo.
 - **cobv, lotes, Pix Automático (rec/cobr):** a mesma arquitetura comporta, e são os próximos passos naturais. Entram quando o fluxo básico tiver usuários.
+
+---
+
+## D12. O diferencial: perfis de banco
+
+Ser fiel à spec é bom, mas qualquer um pode copiar. O que ninguém cobre é que **cada banco segue a spec do seu jeito**: prefixo de rota diferente, token em outro caminho, webhook com regras próprias, rotas extras de sandbox. Quem integra com o Inter quer testar contra o Inter, não contra a spec.
+
+**Decisão:** `PIX_LOCAL_PERFIL=<banco>` liga um perfil. Cada perfil é um arquivo em `src/perfis/`, com uma lista de **manias**, e **cada mania tem a URL da documentação oficial** que a justifica. O painel e `GET /_sim/perfil` mostram essa lista. O perfil padrão, `bacen`, é o comportamento da spec, e os 54 testes de contrato continuam rodando contra ele.
+
+Pontos de ajuste do mecanismo (todos opcionais): prefixo das rotas; rota, validade, escopos extras e `scope` obrigatório do token; requisitos por requisição (cabeçalho ou query); montagem da URL do webhook, cabeçalhos enviados, regras de cadastro, status do cadastro e tabela de reenvio; formato do corpo de erro; campos extras na cobrança; rotas próprias do banco; comportamentos de homologação (`PIX_LOCAL_HOMOLOGACAO=on`).
+
+## D13. Pesquisa dividida em agentes, com uma regra dura
+
+Quatro agentes pesquisaram Efí, Inter, Banco do Brasil e Sicoob em paralelo, cada um gravando um JSON no formato de `pesquisa/FORMATO.md`, com a confiança de cada achado: **alta** (documentação oficial), **média** (oficial mas ambígua) ou **baixa** (terceiros). **Só alta e média viram comportamento.**
+
+O resultado mostrou por que a regra importa: os portais do Inter, do BB e do Sicoob são montados por JavaScript ou bloqueados, e os agentes só acharam fontes de terceiros. Para o Inter, a referência oficial foi aberta num navegador de verdade, e vários achados de terceiros se mostraram errados (ex.: o cabeçalho é `x-conta-corrente`, não `x-inter-conta-corrente`, e é opcional). BB e Sicoob ficaram pendentes em vez de virarem perfis com dados não confirmados.
+
+## D14. Duas ambiguidades de documentação e como foram lidas
+
+- **Efí, reenvio do webhook:** o texto diz "até 9 novas tentativas", mas a tabela soma 9 tentativas no total (imediata + 8). Seguimos a tabela, que tem os intervalos.
+- **Inter, reenvio do webhook:** "até 4 tentativas com intervalos de 20, 30, 60 e 120 minutos". Quatro intervalos só fazem sentido como quatro reenvios depois da primeira tentativa: 5 no total.
+- **Tempo comprimido:** esperar 160 minutos num teste não faz sentido. A tabela de cada banco é seguida, mas **1 minuto do banco = 1 s no emulador** (ajustável com `PIX_LOCAL_WEBHOOK_INTERVALO_MS`).
+
+## D15. O que os perfis ainda não emulam (de propósito)
+
+- **mTLS e certificados** (os dois bancos exigem): fora do escopo desde D11. O cabeçalho `x-skip-mtls-checking` da Efí é aceito e ignorado.
+- **Limites de taxa** (Efí 500 req/s nos PUT/POST; Inter 5/min no token, 120/min no `cob.write`, 10/min nas demais): documentados, mas não aplicados. Bom candidato a uma opção `PIX_LOCAL_LIMITES=on`.
+- **Chave telefone sem "+" no Inter** e o objeto `gnExtras` da Efí no corpo do webhook: documentados, ainda não emulados.
+- **Itens da lista de callbacks do Inter:** a doc mostra só `data: [{}]`; o emulador devolve os próprios campos de entrega e diz isso no código.

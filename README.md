@@ -77,6 +77,8 @@ await svc.aguardar();  // espera webhooks e devoluções terminarem
 | Variável | Padrão | |
 |---|---|---|
 | `PORT` | `8080` | |
+| `PIX_LOCAL_PERFIL` | `bacen` | banco emulado: `bacen`, `efi` ou `inter` |
+| `PIX_LOCAL_HOMOLOGACAO` | desligado | `on` liga os comportamentos do sandbox do banco |
 | `PIX_LOCAL_PUBLIC_HOST` | `localhost:8080` | vai no QR Code e no campo `location` |
 | `PIX_LOCAL_CHAVES` | e-mail, telefone e EVP de exemplo | chaves "do recebedor", separadas por vírgula |
 | `PIX_LOCAL_CLIENT_ID` / `PIX_LOCAL_CLIENT_SECRET` | `pix-local` / `pix-local` | |
@@ -84,6 +86,22 @@ await svc.aguardar();  // espera webhooks e devoluções terminarem
 | `PIX_LOCAL_NOME_RECEBEDOR`, `PIX_LOCAL_CIDADE`, `PIX_LOCAL_CNPJ` | dados fictícios | |
 | `PIX_LOCAL_WEBHOOK_TENTATIVAS` | `5` | com espera exponencial a partir de `PIX_LOCAL_WEBHOOK_INTERVALO_MS` (`1000`) |
 | `PIX_LOCAL_DEVOLUCAO_DELAY_MS` | `1000` | tempo até a devolução liquidar |
+
+## Perfis de banco: teste contra o banco que você vai usar
+
+Cada banco segue a spec do seu jeito. Ligue o perfil e o emulador passa a se comportar como ele:
+
+```bash
+PIX_LOCAL_PERFIL=inter PIX_LOCAL_HOMOLOGACAO=on npx tsx src/cli.ts
+```
+
+| Perfil | Rotas | Token | Diferenças emuladas |
+|---|---|---|---|
+| `bacen` (padrão) | `/cob`, `/pix`... | `/oauth/token` | nenhuma: a spec oficial |
+| `efi` | `/v2/...` | `/oauth/token` (Basic + JSON) | escopos `gn.*`, webhook com `?ignorar=`, 9 reenvios (0, 5, 5, 5, 10, 20, 40, 80, 160 min), `GET /v2/loc/{id}/qrcode`, homologação paga sozinha até R$ 10,00 |
+| `inter` | `/pix/v2/...` | `/oauth/v2/token` (`scope` obrigatório) | `x-conta-corrente`, webhook só https e cadastro 204, 4 reenvios (20, 30, 60, 120 min), consulta e reenvio de callbacks, rotas de pagamento do sandbox |
+
+Cada diferença tem o link da documentação oficial do banco: veja em `GET /_sim/perfil` ou no painel. Nos reenvios, 1 minuto do banco vira 1 segundo no emulador. Banco do Brasil e Sicoob estão em pesquisa ([pesquisa/README.md](pesquisa/README.md)).
 
 ## Fiel à spec, e honesto onde ela erra
 
@@ -104,7 +122,7 @@ mTLS, persistência em disco, `cobv` (cobrança com vencimento), lotes e Pix Aut
 
 ```bash
 npm install
-npm test          # 54 testes: unidade, integração com contrato e webhook HTTP real
+npm test          # 76 testes: unidade, contrato com a spec, webhook HTTP real e perfis de banco
 npm run dev       # recarrega ao salvar
 ```
 
