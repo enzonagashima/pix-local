@@ -3,6 +3,141 @@
   "id": "ailos",
   "consultado_em": "2026-12-26",
   "documentacao_principal": "https://www.ailos.coop.br/wp-content/uploads/2025/06/Documentacao-API-de-Pix-Cobranca-Desenvolvedor-.pdf",
-  "achados": [],
-  "nao_encontrado": []
+  "documentacao_anterior": "https://www.ailos.coop.br/wp-content/uploads/2023/08/Documentacao-API-de-Pix-Cobranca-Desenvolvedor-3.4-V.Site_.pdf",
+  "achados": [
+    {
+      "aspecto": "outros",
+      "comportamento": "A página oficial de Pix PJ da Ailos ('Pix Varejo': gerar cobranças com QR Code via API Pix) aponta como documentação vigente o PDF 'API Pix para Desenvolvedor' de jun/2025 (v3.6), que substitui a v3.4 de ago/2023. O produto é voltado a PJ (MEI, empresas, autônomos, produtores rurais).",
+      "valor": "https://www.ailos.coop.br/wp-content/uploads/2025/06/Documentacao-API-de-Pix-Cobranca-Desenvolvedor-.pdf",
+      "fonte": "https://www.ailos.coop.br/para-seu-negocio/pix",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "rotas.base",
+      "comportamento": "Homologação em https://pixcobranca-h.ailos.coop.br/qa/ailos/pix-cobranca/api/v1 e produção em https://pixcobranca.ailos.coop.br/ailos/pix-cobranca/api/v1. O PDF v3.6 (exemplos e changelog v3.5 'atualização da url base', §2 p.4) mostraria só o host de homologação; o host de produção veio de e-mail da Ailos (abr/2025) repassado no fórum ACBr. Hosts antigos (era v3.4): apiendpoint.ailos.coop.br e apiendpointhml.ailos.coop.br. [Não verificado no PDF oficial: ailos.coop.br bloqueia leitura automatizada (robots/proxy). Fonte é resumo de terceiro que cita o PDF v3.6.]",
+      "valor": {
+        "producao": "https://pixcobranca.ailos.coop.br/ailos/pix-cobranca/api/v1",
+        "homologacao": "https://pixcobranca-h.ailos.coop.br/qa/ailos/pix-cobranca/api/v1",
+        "antigos": [
+          "https://apiendpoint.ailos.coop.br",
+          "https://apiendpointhml.ailos.coop.br/qa/..."
+        ]
+      },
+      "fonte": "https://www.projetoacbr.com.br/forum/topic/82898-pix-ailos-ajustes-conforme-nova-documenta%C3%A7%C3%A3o-t%C3%A9cnica-022025/",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "rotas.prefixo",
+      "comportamento": "Todas as rotas (inclusive o token) ficam sob /ailos/pix-cobranca/api/v1 (em homologação há /qa antes). Segundo o e-mail da Ailos citado no fórum, os endpoints são /ailos/pix-cobranca/api/v1/[endpoint]. [Não verificado no PDF oficial: ailos.coop.br bloqueia leitura automatizada (robots/proxy). Fonte é resumo de terceiro que cita o PDF v3.6.]",
+      "valor": "/ailos/pix-cobranca/api/v1",
+      "fonte": "https://www.projetoacbr.com.br/forum/topic/82898-pix-ailos-ajustes-conforme-nova-documenta%C3%A7%C3%A3o-t%C3%A9cnica-022025/",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "oauth.rota",
+      "comportamento": "O token fica dentro do mesmo prefixo da API, em /client/connect/token (estilo IdentityServer), e não em /oauth/token (PDF v3.6 §6.1.1, segundo terceiros; também no e-mail da Ailos citado no fórum ACBr). [Não verificado no PDF oficial: ailos.coop.br bloqueia leitura automatizada (robots/proxy). Fonte é resumo de terceiro que cita o PDF v3.6.]",
+      "valor": "/ailos/pix-cobranca/api/v1/client/connect/token",
+      "fonte": "https://www.projetoacbr.com.br/forum/topic/82898-pix-ailos-ajustes-conforme-nova-documenta%C3%A7%C3%A3o-t%C3%A9cnica-022025/",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "oauth.autenticacao",
+      "comportamento": "Credenciais vão no corpo application/x-www-form-urlencoded, não em Basic. O resumo do PDF §6.1.1 mostra os campos com maiúsculas (Client_Id, Client_Secret) e mais scope; o SDK Vip.Pix usa client_id/client_secret/grant_type=client_credentials. Exige mTLS em todas as chamadas, não só no token, e as credenciais são emitidas pela cooperativa depois do cadastro de um 'fornecedor' (§3.1-3.3). [Não verificado no PDF oficial: ailos.coop.br bloqueia leitura automatizada (robots/proxy). Fonte é resumo de terceiro que cita o PDF v3.6.]",
+      "valor": {
+        "corpo": [
+          "Client_Id",
+          "Client_Secret",
+          "scope"
+        ],
+        "basic": false,
+        "mtls": "todas as chamadas"
+      },
+      "fonte": "https://github.com/VeigaPunk/drex/blob/HEAD/docs/research/banks/ailos.md",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "oauth.expires_in",
+      "comportamento": "A resposta traz access_token (JWT), expires_in, token_type Bearer e scope. O exemplo usa 3600 s e o campo scope vem como 'api-ailos-pix-cobranca' em vez dos escopos pedidos (§6.1.1). [Não verificado no PDF oficial: ailos.coop.br bloqueia leitura automatizada (robots/proxy). Fonte é resumo de terceiro que cita o PDF v3.6.]",
+      "valor": 3600,
+      "fonte": "https://github.com/VeigaPunk/drex/blob/HEAD/docs/research/banks/ailos.md",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "oauth.escopos",
+      "comportamento": "Os escopos listados são cob.write, cob.read, pix.write, pix.read, qrcode.write e qrcode.read. Não há webhook.read/webhook.write: as rotas de webhook usam o mesmo token. Os escopos qrcode.* não existem na spec do BACEN (§3.3). [Não verificado no PDF oficial: ailos.coop.br bloqueia leitura automatizada (robots/proxy). Fonte é resumo de terceiro que cita o PDF v3.6.]",
+      "valor": [
+        "cob.write",
+        "cob.read",
+        "pix.write",
+        "pix.read",
+        "qrcode.write",
+        "qrcode.read"
+      ],
+      "fonte": "https://github.com/VeigaPunk/drex/blob/HEAD/docs/research/banks/ailos.md",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "oauth.extras",
+      "comportamento": "O certificado de cliente precisa ser de uma AC aceita: Certisign, Soluti, Serasa, Valid, Safeweb, CNDL, OAB, Online, Serpro, Fenacon ou LINK RFB. O fingerprint é cadastrado por e-mail (homologacaocobranca@ailos.coop.br), e trocas de certificado devem ser avisadas com 5 dias úteis de antecedência (§3.3). O fórum ACBr cita bloqueio de chamadas sem fingerprint cadastrado (prazo 31/03/2025, depois adiado). [Não verificado no PDF oficial: ailos.coop.br bloqueia leitura automatizada (robots/proxy). Fonte é resumo de terceiro que cita o PDF v3.6.]",
+      "valor": null,
+      "fonte": "https://github.com/VeigaPunk/drex/blob/HEAD/docs/research/banks/ailos.md",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "cobranca.status_criacao",
+      "comportamento": "Um SDK de terceiro afirma que a Ailos responde 200 onde a spec BACEN prevê 201 (criação de cobrança e devolução).",
+      "valor": 200,
+      "fonte": "https://github.com/leandrovip/Vip.Pix/blob/HEAD/src/Vip.Pix/Psp/Bancos/Ailos/AilosPsp.cs",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "pix.consulta",
+      "comportamento": "GET /pix tem inicio/fim obrigatórios no formato data (YYYY-MM-DD), não datetime RFC 3339. Os filtros vêm com grafia própria: txId (I maiúsculo), txIdPresente, devolucaoPresente, cpf, cnpj, paginacao.paginaAtual e paginacao.itensPorPagina. A resposta é {parametros, pix[]} (§6.6.1, p.91). [Não verificado no PDF oficial: ailos.coop.br bloqueia leitura automatizada (robots/proxy). Fonte é resumo de terceiro que cita o PDF v3.6.]",
+      "valor": {
+        "inicio": "YYYY-MM-DD",
+        "campo_txid": "txId"
+      },
+      "fonte": "https://github.com/VeigaPunk/drex/blob/HEAD/docs/research/banks/ailos.md",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "cobranca.campos_extras",
+      "comportamento": "Diferenças de forma nos exemplos do PDF v3.6: pix.valor como string com vírgula decimal ('20,5'); endToEndId de exemplo sem o 'E' inicial (32 hex); devolucoes[].horario como objeto {solicitacao, liquidacao}; 'quantideDePaginas' (com erro de digitação) em alguns exemplos de paginação. [Não verificado no PDF oficial: ailos.coop.br bloqueia leitura automatizada (robots/proxy). Fonte é resumo de terceiro que cita o PDF v3.6.]",
+      "valor": null,
+      "fonte": "https://github.com/VeigaPunk/drex/blob/HEAD/docs/research/banks/ailos.md",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "webhook.rotas",
+      "comportamento": "O cadastro é por chave: PUT/GET/DELETE /webhook/{chave} e GET /webhook com inicio/fim e paginação (§6.8), como no BACEN. Diferença: o corpo do PUT e a listagem usam 'webHookUrl' (H maiúsculo), enquanto o exemplo do GET usa 'webhookUrl'; a listagem responde {parametros, webHooks[]}. [Não verificado no PDF oficial: ailos.coop.br bloqueia leitura automatizada (robots/proxy). Fonte é resumo de terceiro que cita o PDF v3.6.]",
+      "valor": {
+        "campo_cadastro": "webHookUrl"
+      },
+      "fonte": "https://github.com/VeigaPunk/drex/blob/HEAD/docs/research/banks/ailos.md",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "webhook.corpo",
+      "comportamento": "O manual v3.6 só documenta o cadastro do webhook. O caminho da notificação (sufixo /pix), o corpo, a autenticação (mTLS), as tentativas e a resposta esperada não estão descritos, então não há nada diferente do BACEN que se possa afirmar. [Não verificado no PDF oficial: ailos.coop.br bloqueia leitura automatizada (robots/proxy). Fonte é resumo de terceiro que cita o PDF v3.6.]",
+      "valor": null,
+      "fonte": "https://github.com/VeigaPunk/drex/blob/HEAD/docs/research/banks/ailos.md",
+      "confianca": "baixa"
+    }
+  ],
+  "nao_encontrado": [
+    "cobranca.expiracao_padrao",
+    "cobranca.expiracao_maxima",
+    "cobranca.txid",
+    "cobranca.location",
+    "rota de imagem/QR Code (há escopos qrcode.read/qrcode.write, mas o caminho e o formato da rota não foram vistos)",
+    "webhook.sufixo_pix",
+    "webhook.cabecalhos",
+    "webhook.exigencias_url",
+    "webhook.tentativas",
+    "erros.formato",
+    "erros.exemplos",
+    "devolucao.prazo",
+    "limites.taxa",
+    "Leitura direta dos PDFs oficiais v3.4 e v3.6: ailos.coop.br, viacredi, unilos, acentra e acredi bloqueiam robôs/proxy nesta sessão; todo achado técnico vem de fontes de terceiros (confiança baixa)"
+  ]
 }

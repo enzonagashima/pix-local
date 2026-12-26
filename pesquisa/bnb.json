@@ -2,8 +2,98 @@
   "banco": "Banco do Nordeste (BNB)",
   "id": "bnb",
   "consultado_em": "2026-12-26",
-  "documentacao_principal": "https://portal.dev.bnb.gov.br",
-  "observacao": "Pesquisa em andamento.",
-  "achados": [],
-  "nao_encontrado": []
+  "documentacao_principal": "https://portal.dev.bnb.gov.br/product/api-pix-cobranca",
+  "observacao": "O roteiro de homologação em PDF (https://portal.dev.bnb.gov.br/system/files/2026-06/CheckList%20de%20Homologação%20da%20API%20PIX%20BNB%2024062026%201.pdf) NÃO pôde ser lido: o host portal.dev.bnb.gov.br é bloqueado pela rede desta sessão e o WebFetch falhou nas duas grafias da URL. Também falharam a página de documentação (/node/17) e a página da API (/product/api-pix-cobranca/api/8). Só foram lidas cópias armazenadas da home do portal, da página do produto api-pix-cobranca e das páginas institucionais bnb.gov.br/pix. Por isso não há nada confirmado sobre URLs base, token, webhook 'pix.received', erros ou sandbox; o PDF precisa ser baixado manualmente e lido.",
+  "achados": [
+    {
+      "aspecto": "outros.versao",
+      "comportamento": "O portal apresenta o produto como 'API Pix 1.0.0' (REST), versão de catálogo do portal e não versão da spec BACEN; não informa qual versão da spec oficial segue.",
+      "valor": "API Pix 1.0.0",
+      "fonte": "https://portal.dev.bnb.gov.br/product/api-pix-cobranca",
+      "confianca": "media"
+    },
+    {
+      "aspecto": "outros.endpoints",
+      "comportamento": "O catálogo lista as rotas do padrão BACEN /cob, /cobv, /lotecobv, /pix, /pix/{e2eid}/devolucao/{id}, /loc e /webhook, sem mostrar prefixo antes delas. Não há /cobr, /rec (Pix Automático) nem /cobv POST sem txid listados.",
+      "valor": "/cob, /cob/{txid}, /cobv, /cobv/{txid}, /lotecobv, /lotecobv/{id}, /pix, /pix/{e2eid}, /pix/{e2eid}/devolucao/{id}, /loc, /loc/{id}, /loc/{id}/txid, /webhook, /webhook/{chave}",
+      "fonte": "https://portal.dev.bnb.gov.br/product/api-pix-cobranca",
+      "confianca": "media"
+    },
+    {
+      "aspecto": "rotas.prefixo",
+      "comportamento": "As rotas aparecem no catálogo sem prefixo (ex.: GET /cob), mas a URL base completa não é mostrada, então o prefixo real é desconhecido.",
+      "valor": "",
+      "fonte": "https://portal.dev.bnb.gov.br/product/api-pix-cobranca",
+      "confianca": "media"
+    },
+    {
+      "aspecto": "cobranca.location",
+      "comportamento": "O catálogo lista rotas de payload com grafia própria '/CobPayLoad/{pixUrlAccessToken}' e '/CobPayLoad/cobv/{pixUrlAccessToken}' (C, P e L maiúsculos), que servem o payload JWS do QR dinâmico; a spec BACEN não define o caminho dessas URLs.",
+      "valor": "/CobPayLoad/{pixUrlAccessToken}, /CobPayLoad/cobv/{pixUrlAccessToken}",
+      "fonte": "https://portal.dev.bnb.gov.br/product/api-pix-cobranca",
+      "confianca": "media"
+    },
+    {
+      "aspecto": "limites.taxa",
+      "comportamento": "O único plano de assinatura no portal ('Default Plan') limita cada operação a 100 chamadas por hora; não aparece plano maior.",
+      "valor": "100 chamadas/hora",
+      "fonte": "https://portal.dev.bnb.gov.br/product/api-pix-cobranca",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "outros.produtos",
+      "comportamento": "A API Pix do BNB cobre cobrança imediata, cobrança com vencimento (descontos, juros e multa) e lotes de cobrança, além de consulta de liquidação, conciliação e devolução.",
+      "valor": "cob, cobv, lotecobv, pix, devolucao",
+      "fonte": "https://www.bnb.gov.br/pix/empresas",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "outros.acesso",
+      "comportamento": "O acesso exige um processo homologatório prévio com o BNB, pedido por e-mail ao suporte da API Pix; a assinatura do plano no portal exige login. Não há autosserviço completo de credenciais descrito.",
+      "valor": "suporteapipix@bnb.gov.br",
+      "fonte": "https://www.bnb.gov.br/pix/empresas",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "outros.certificado",
+      "comportamento": "A empresa precisa de certificado digital e-CNPJ emitido por AC (ex.: ICP-Brasil), entregando a chave pública em arquivo .cer; o banco não emite certificado próprio de cliente como outros bancos.",
+      "valor": "e-CNPJ ICP-Brasil, chave pública .cer",
+      "fonte": "https://www.bnb.gov.br/pix/empresas",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "erros.exemplos",
+      "comportamento": "Pesquisa de terceiros afirma que o BNB responde 403 'AcessoNegado' quando a requisição está fora do contrato; não foi possível confirmar na documentação oficial.",
+      "valor": "403 AcessoNegado",
+      "fonte": "https://raw.githubusercontent.com/VeigaPunk/drex/HEAD/docs/research/banks/bnb.md",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "rotas.base",
+      "comportamento": "O único host BNB visto em fonte de terceiros é o de Open Finance (mtls-api.openfinance.bnb.gov.br, sandbox mtls-api.sandbox.openfinance.bnb.gov.br), que NÃO é a API Pix de recebedor; serve só como pista de padrão de nomes.",
+      "valor": "https://mtls-api.openfinance.bnb.gov.br (Open Finance, não API Pix)",
+      "fonte": "https://raw.githubusercontent.com/VeigaPunk/drex/HEAD/docs/research/banks/bnb.md",
+      "confianca": "baixa"
+    }
+  ],
+  "nao_encontrado": [
+    "rotas.base",
+    "oauth.rota",
+    "oauth.autenticacao",
+    "oauth.expires_in",
+    "oauth.escopos",
+    "oauth.extras",
+    "cobranca.expiracao_padrao",
+    "cobranca.expiracao_maxima",
+    "cobranca.txid",
+    "cobranca.campos_extras",
+    "webhook.sufixo_pix",
+    "webhook.cabecalhos",
+    "webhook.exigencias_url",
+    "webhook.tentativas",
+    "webhook.corpo (inclusive o evento 'pix.received' citado no roteiro: não verificado, PDF inacessível)",
+    "erros.formato",
+    "devolucao.prazo",
+    "sandbox (URL e credenciais de homologação)"
+  ]
 }

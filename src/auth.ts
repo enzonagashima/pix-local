@@ -23,6 +23,8 @@ export class Auth {
     private readonly validadeSegundos = 3600,
     private readonly escoposExtras: string[] = [],
     private readonly escopoObrigatorio = false,
+    private readonly statusEscopoNegado = 403,
+    private readonly camposExtras?: () => Record<string, unknown>,
   ) {}
 
   emitir(body: Record<string, string | undefined>, authorization?: string) {
@@ -49,7 +51,7 @@ export class Auth {
     }
     const token = randomBytes(24).toString('base64url');
     this.tokens.set(token, { escopos: new Set(pedidos), expiraEm: Date.now() + this.validadeSegundos * 1000 });
-    return { access_token: token, token_type: 'Bearer', expires_in: this.validadeSegundos, scope: pedidos.join(' ') };
+    return { access_token: token, token_type: 'Bearer', expires_in: this.validadeSegundos, scope: pedidos.join(' '), ...this.camposExtras?.() };
   }
 
   /** preHandler do Fastify que exige token com o escopo da operação. */
@@ -61,7 +63,9 @@ export class Auth {
       const sessao = this.tokens.get(token);
       if (!sessao || sessao.expiraEm < Date.now()) throw Problemas.naoAutenticado();
       if (!sessao.escopos.has(escopo)) {
-        throw Problemas.acessoNegado(`O token não tem o escopo ${escopo}, exigido por esta operação.`);
+        const problema = Problemas.acessoNegado(`O token não tem o escopo ${escopo}, exigido por esta operação.`);
+        if (this.statusEscopoNegado !== 403) throw new PixProblem(problema.tipo, this.statusEscopoNegado, problema.title, problema.detail);
+        throw problema;
       }
     };
   }

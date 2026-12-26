@@ -3,14 +3,104 @@
   "id": "banrisul",
   "consultado_em": "2026-12-26",
   "documentacao_principal": "https://developers.banrisul.com.br/",
+  "observacao": "A documentação técnica da API Pix do Banrisul fica dentro do Portal do Desenvolvedor (Catálogo de APIs > API Pix > Acessar documentação), que é renderizado por JavaScript e, segundo os manuais, liberado só depois da adesão via agência. A página inicial do portal devolveu apenas metadados e a rota /catalogo deu erro. O download direto do manual por curl foi bloqueado pela rede da sessão; ele foi lido pelo WebFetch. Os manuais públicos do Banrisul são comerciais e não trazem hosts, rotas, token, erros nem limites. Hosts e location vêm só de um documento do governo do RS (PPIX), por isso estão com confiança baixa.",
   "achados": [
     {
       "aspecto": "cobranca.expiracao_padrao",
-      "comportamento": "Manual Pix Cobrança para Recebedores, p. 16 (tabela/descrição de QR Code dinâmico imediato): a cobrança imediata expira por padrão em 24 horas, e o recebedor pode alterar esse tempo. Coincide com o padrão de 86400 s da spec BACEN.",
+      "comportamento": "Manual Pix Cobrança para Recebedores, p. 16 (descrição do QR Code dinâmico imediato): a cobrança imediata expira por padrão em 24 horas e o recebedor pode alterar esse tempo. Coincide com o padrão de 86400 s da spec BACEN.",
       "valor": 86400,
       "fonte": "https://lp.banrisul.com.br/bdg/link/midias/49205_Manual-Pix-Cobranca-para-Recebedores.pdf",
       "confianca": "alta"
+    },
+    {
+      "aspecto": "outros.acesso",
+      "comportamento": "Manual Pix Cobrança para Recebedores, pp. 13-14 (Integração via API Pix): não há cadastro self-service. O cliente pede a adesão ao produto Pix Cobrança e à API Pix na agência de relacionamento, ou por e-mail para api@banrisul.com.br (com CNPJ, razão social e contato). A agência gera as credenciais e só então a equipe de TI recebe acesso ao Portal do Desenvolvedor.",
+      "valor": "adesão via agência ou api@banrisul.com.br; credenciais geradas pela agência",
+      "fonte": "https://lp.banrisul.com.br/bdg/link/midias/49205_Manual-Pix-Cobranca-para-Recebedores.pdf",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "outros.documentacao",
+      "comportamento": "Os manuais indicam que a especificação técnica fica no Portal do Desenvolvedor (developers.banrisul.com.br), no menu Catálogo de APIs > API Pix > Acessar documentação (Manual Pix Cobrança, p. 14; Manual Pix Automático para Empresa Conveniada Recebedora, p. 42). Na prática ela não é pública: não foi possível ler as páginas sem login/JS. O suporte técnico é pelo e-mail api@banrisul.com.br (Manual Pix Cobrança, p. 15).",
+      "valor": "https://developers.banrisul.com.br/ (Catálogo de APIs > API Pix)",
+      "fonte": "https://banrisul.com.br/bob/download/Manual-Pix-Automomatico-para-Empresa-Conveniada-Recebedora.pdf",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "rotas.base",
+      "comportamento": "Manual Pix Automático para Empresa Conveniada Recebedora, p. 42: há um processo de homologação sistêmica acompanhado pelas equipes da API Pix e do Pix Automático, mas sem URL de sandbox ou de homologação publicada. Não há sandbox público self-service.",
+      "valor": "homologação assistida; URL não publicada oficialmente",
+      "fonte": "https://banrisul.com.br/bob/download/Manual-Pix-Automomatico-para-Empresa-Conveniada-Recebedora.pdf",
+      "confianca": "media"
+    },
+    {
+      "aspecto": "rotas.base",
+      "comportamento": "Um documento técnico do governo do RS (serviço PPIX, que intermedeia chamadas ao Banrisul) mostra o host api-h.banrisul.com.br nos exemplos de location, o que sugere que esse é o host de homologação. O host de produção (provavelmente api.banrisul.com.br) não aparece em nenhuma fonte.",
+      "valor": "homologação: api-h.banrisul.com.br (inferido); produção: não encontrado",
+      "fonte": "https://www.rs.gov.br/upload/arquivos/202604/14155229-ppix-2026.pdf",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "cobranca.location",
+      "comportamento": "Nos exemplos do documento PPIX do governo do RS, a location de uma cobrança imediata vem sem esquema, no formato host/pix/qrcode/v2/<token-opaco>. Isso indica que o QR é servido em /pix/qrcode/v2/ (e não em /qr/v2/ ou similar). A location vem acompanhada de loc.id e loc.tipoCob = cob, como na spec.",
+      "valor": "api-h.banrisul.com.br/pix/qrcode/v2/{token}",
+      "fonte": "https://www.rs.gov.br/upload/arquivos/202604/14155229-ppix-2026.pdf",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "cobranca.txid",
+      "comportamento": "Nos exemplos do PPIX, o txid gerado no POST /cob começa com 'BC' seguido de data (ex.: BC20260108F...) e tem 34 caracteres ou mais. Não dá para saber se quem gera esse txid é o Banrisul ou o próprio PPIX.",
+      "valor": "prefixo BC + aaaammdd + sufixo (exemplo)",
+      "fonte": "https://www.rs.gov.br/upload/arquivos/202604/14155229-ppix-2026.pdf",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "oauth.autenticacao",
+      "comportamento": "Segundo um integrador (Omie), o client_id e o client_secret são criados no Portal do Desenvolvedor, na seção Segurança > Criando uma Aplicação. Isso é compatível com client_credentials, mas a forma de envio (Basic ou corpo) e a rota do token não são informadas. O exemplo do PPIX mostra clientId e clientSecret repassados como cabeçalhos ao PPIX, mas esse é o contrato do PPIX, não o do Banrisul.",
+      "valor": "client_id/client_secret criados no portal (forma de envio não confirmada)",
+      "fonte": "https://ajuda.omie.com.br/pt-BR/articles/17717406-configurando-a-integracao-com-o-banrisul-boleto-via-api",
+      "confianca": "baixa"
+    },
+    {
+      "aspecto": "webhook.corpo",
+      "comportamento": "Manual Pix Cobrança para Recebedores, p. 13 e tabela comparativa App x API na p. 16: a API notifica o recebedor por webhook quando um Pix de QR Code é liquidado. Não descreve nada diferente da spec (sem sufixo, cabeçalhos ou corpo próprios).",
+      "valor": "webhook de Pix recebido, conforme spec",
+      "fonte": "https://lp.banrisul.com.br/bdg/link/midias/49205_Manual-Pix-Cobranca-para-Recebedores.pdf",
+      "confianca": "media"
+    },
+    {
+      "aspecto": "outros.cobv",
+      "comportamento": "Manual Pix Cobrança para Recebedores, p. 16: a cobrança com vencimento (cobv) é oferecida e exige devedor identificado por CPF ou CNPJ, igual à spec BACEN. A devolução aparece na tabela da p. 16 como funcionalidade da API, sem regras próprias.",
+      "valor": "cobv e devolução suportadas, sem diferenças documentadas",
+      "fonte": "https://lp.banrisul.com.br/bdg/link/midias/49205_Manual-Pix-Cobranca-para-Recebedores.pdf",
+      "confianca": "media"
+    },
+    {
+      "aspecto": "outros.pix_automatico",
+      "comportamento": "Manual Pix Automático para Empresa Conveniada Recebedora: o Banrisul oferece Pix Automático pela API Pix (p. 42). Regras operacionais citadas: cancelamento da cobrança até 22h do dia anterior ao vencimento (pp. 27 e 35) e até 3 novas tentativas em até 7 dias corridos após o vencimento original (pp. 45-46). Seguem o regulamento do BACEN e estão fora do escopo atual do emulador.",
+      "valor": "Pix Automático disponível; cancelamento até 22h de D-1; até 3 retentativas em 7 dias",
+      "fonte": "https://banrisul.com.br/bob/download/Manual-Pix-Automomatico-para-Empresa-Conveniada-Recebedora.pdf",
+      "confianca": "alta"
     }
   ],
-  "nao_encontrado": []
+  "nao_encontrado": [
+    "rotas.base (host de produção, em fonte oficial)",
+    "rotas.prefixo (prefixo de /cob, /pix e /webhook; só a location sugere /pix/qrcode/v2)",
+    "oauth.rota",
+    "oauth.expires_in",
+    "oauth.escopos",
+    "oauth.extras",
+    "cobranca.expiracao_maxima",
+    "cobranca.txid (em fonte oficial)",
+    "cobranca.campos_extras",
+    "webhook.sufixo_pix",
+    "webhook.cabecalhos",
+    "webhook.exigencias_url (mTLS)",
+    "webhook.tentativas",
+    "erros.formato",
+    "erros.exemplos",
+    "devolucao.prazo",
+    "limites.taxa",
+    "sandbox público"
+  ]
 }

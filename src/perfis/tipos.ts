@@ -65,6 +65,12 @@ export interface PerfilBanco {
     escoposExtras?: string[];
     /** O banco recusa pedido de token sem o parâmetro scope. */
     escopoObrigatorio?: boolean;
+    /** Status quando o token não tem o escopo da operação (a spec usa 403). */
+    statusEscopoNegado?: number;
+    /** Status HTTP da resposta do token (a maioria usa 200; a Cielo, 201). */
+    statusToken?: number;
+    /** Campos extras na resposta do token (ex.: jti no Sicredi). */
+    camposExtras?(): Record<string, unknown>;
   };
   requisitos?: Requisito[];
   /** Regras em ordem: vale a primeira que casar. Cada rota+método tem seu próprio contador. */
@@ -87,6 +93,15 @@ export interface PerfilBanco {
   };
   erros: {
     formatar(problema: PixProblem): RespostaDeErro;
+  };
+  /** Regras de negócio em que o banco difere da spec. */
+  regras?: {
+    /** PUT /cob num txid que já existe: a spec trata como revisão; o banco pode recusar. */
+    txidExistente?(): PixProblem;
+    /** Violações extras no PATCH /cob (ex.: devedor não pode mudar). */
+    validarRevisaoCob?(dados: Record<string, unknown>): Violacao[];
+    /** GET /pix sem resultado responde 404 em vez de lista vazia. */
+    listaPixVazia404?: boolean;
   };
   /** Rotas próprias do banco, registradas sob o mesmo prefixo da API. */
   rotasExtras?(api: FastifyInstance, ctx: ContextoRotas): void;

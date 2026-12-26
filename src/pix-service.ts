@@ -100,6 +100,7 @@ export class PixService {
 
     const txid = txidInformado ?? newTxid();
     const existente = this.store.cobs.get(txid);
+    if (existente && this.perfil.regras?.txidExistente) throw this.perfil.regras.txidExistente();
     if (existente && existente.status !== 'ATIVA') {
       violacoes.push(violacao('cob.status', 'A cobrança já existe, não está no status ATIVA, e a presente requisição busca alterá-la.'));
     }
@@ -148,6 +149,7 @@ export class PixService {
       violacoes.push(violacao('cob.status', 'O campo cob.status não respeita o _schema_.'));
     }
     violacoes.push(...this.regrasDeNegocioCob(dados, true));
+    violacoes.push(...(this.perfil.regras?.validarRevisaoCob?.(dados) ?? []));
     if (violacoes.length) throw Problemas.cobOperacaoInvalida(violacoes);
 
     if (dados.status === 'REMOVIDA_PELO_USUARIO_RECEBEDOR') {
@@ -272,6 +274,7 @@ export class PixService {
         (query.devolucaoPresente === undefined || (query.devolucaoPresente === 'true') === pix.devolucoes.length > 0)
       );
     });
+    if (!filtrados.length && this.perfil.regras?.listaPixVazia404) throw Problemas.pixNaoEncontrado();
     const { pagina, paginacao } = paginar(filtrados, query, Problemas.pixConsultaInvalida);
     return {
       parametros: { inicio: new Date(inicio).toISOString(), fim: new Date(fim).toISOString(), paginacao },

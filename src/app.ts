@@ -37,7 +37,7 @@ export function buildApp(overrides: ConfigParcial = {}, opts: { logger?: boolean
   };
   const store = new Store();
   const clock = new Clock();
-  const auth = new Auth(config, perfil.oauth.expiresIn, perfil.oauth.escoposExtras, perfil.oauth.escopoObrigatorio);
+  const auth = new Auth(config, perfil.oauth.expiresIn, perfil.oauth.escoposExtras, perfil.oauth.escopoObrigatorio, perfil.oauth.statusEscopoNegado, perfil.oauth.camposExtras);
   const webhooks = new WebhookDispatcher(store, clock, webhookConfig, perfil.webhook, { ...config.caos });
   const svc = new PixService(store, clock, config, webhooks, perfil);
   const jws = new JwsSigner(`http://${config.publicHost}/jwks`);
@@ -73,8 +73,8 @@ export function buildApp(overrides: ConfigParcial = {}, opts: { logger?: boolean
   const limitador = new LimitadorDeTaxa(perfil.limites ?? [], config.homologacao);
   if (config.limites) aplicarLimites(app, perfil, limitador);
 
-  app.post<{ Body: Record<string, string> | undefined }>(perfil.oauth.rota, async (req) =>
-    auth.emitir(req.body ?? {}, req.headers.authorization),
+  app.post<{ Body: Record<string, string> | undefined }>(perfil.oauth.rota, async (req, reply) =>
+    reply.code(perfil.oauth.statusToken ?? 200).send(auth.emitir(req.body ?? {}, req.headers.authorization)),
   );
 
   // Payload do QR Code dinâmico: o app do pagador lê a URL do BR Code e busca este JWS.

@@ -2,12 +2,243 @@
   "banco": "Sicredi",
   "id": "sicredi",
   "consultado_em": "2026-12-26",
-  "documentacao_principal": "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf",
-  "achados": [
-    {"aspecto": "rotas.base", "comportamento": "Produção em https://api-pix.sicredi.com.br (guia técnico, p.11-12). Homologação só aparece como host api-pix-h.sicredi.com.br dentro de uma mensagem de erro 403 (p.43); não há base de homologação documentada.", "valor": {"producao": "https://api-pix.sicredi.com.br", "homologacao": "api-pix-h.sicredi.com.br"}, "fonte": "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf", "confianca": "alta"},
-    {"aspecto": "rotas.prefixo", "comportamento": "Recursos Pix ficam sob /api/v2 (guia técnico p.12: base https://api-pix.sicredi.com.br/api/v2). O guia também cita /api/v3/cob/{id} (p.12) e /v3/cob nas rotas de Pix Automático (p.33-39), indicando versão v3 para cob.", "valor": "/api/v2", "fonte": "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf", "confianca": "alta"},
-    {"aspecto": "oauth.rota", "comportamento": "Token em POST /oauth/token, fora do prefixo /api/v2 (guia técnico p.11).", "valor": "/oauth/token", "fonte": "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf", "confianca": "alta"},
-    {"aspecto": "oauth.autenticacao", "comportamento": "client_credentials com Authorization Basic base64(client_id:client_secret), corpo x-www-form-urlencoded com grant_type e scope; escopos separados por espaço ou '+' (guia técnico p.11).", "valor": "Basic + form (grant_type, scope)", "fonte": "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf", "confianca": "alta"}
+  "documentacao_principal": "https://developers.sicredi.com.br/public/docs/getting-started-pix.md",
+  "fontes_consultadas": [
+    "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf",
+    "https://developers.sicredi.com.br/public/docs/getting-started-pix.md",
+    "https://developers.sicredi.com.br/public/reference/put_cob-txid.md",
+    "https://developers.sicredi.com.br/public/reference/put_webhook-chave.md",
+    "https://developers.sicredi.com.br/public/reference/get_webhook",
+    "https://developers.sicredi.com.br/public/reference/put_pix-e2eid-devolucao-id",
+    "https://developers.sicredi.com.br/public/reference/cob",
+    "https://developers.sicredi.com.br/public/reference/get_pix-e2eid",
+    "https://developers.sicredi.com.br/public/llms.txt"
   ],
-  "nao_encontrado": []
+  "achados": [
+    {
+      "aspecto": "rotas.base",
+      "comportamento": "Produção em https://api-pix.sicredi.com.br (guia de primeiros passos; guia técnico PDF p.11-12). A URL de homologação não é pública: é informada pela equipe Sicredi na liberação e segue as mesmas rotas, só muda o host. No PDF o host api-pix-h.sicredi.com.br aparece apenas dentro de uma mensagem de erro 403 (p.43).",
+      "valor": {
+        "producao": "https://api-pix.sicredi.com.br",
+        "homologacao": "não publicada (PDF p.43 cita api-pix-h.sicredi.com.br em mensagem de erro)"
+      },
+      "fonte": "https://developers.sicredi.com.br/public/docs/getting-started-pix.md",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "rotas.prefixo",
+      "comportamento": "Recursos Pix sob /api/v2 (base https://api-pix.sicredi.com.br/api/v2), segundo o guia de primeiros passos e o PDF p.11-12.",
+      "valor": "/api/v2",
+      "fonte": "https://developers.sicredi.com.br/public/docs/getting-started-pix.md",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "rotas.prefixo_inconsistencias",
+      "comportamento": "O PDF mostra exemplo GET /api/v3/cob/{id} (p.12) e, nas jornadas de Pix Automático (Anexo III, p.33-39), rotas /v1/rec, /v1/locrec, /v1/SolicRec, /v3/cob, /v2/cobv e /v1/cobr/{txid}/retentativa/{data}; o guia web também cita /v1/cobr/.../retentativa fora de /api/v2. Nenhuma fonte explica a versão; tratar /api/v2 como canônico.",
+      "valor": [
+        "/api/v3/cob",
+        "/v1/rec",
+        "/v1/cobr/{txid}/retentativa/{data}"
+      ],
+      "fonte": "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf",
+      "confianca": "media"
+    },
+    {
+      "aspecto": "rotas.referencia_publica",
+      "comportamento": "A referência pública (developers.sicredi.com.br/public/reference/*) é a OpenAPI do BCB v2.9.0 sem adaptação: servidores placeholder pix.example.com/api e pix-h.example.com/api, tokenUrl pix.example.com/oauth/token. Não serve como fonte de hosts reais.",
+      "valor": "OpenAPI BCB 2.9.0",
+      "fonte": "https://developers.sicredi.com.br/public/reference/put_cob-txid.md",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "oauth.rota",
+      "comportamento": "Token em POST /oauth/token na raiz do host (fora de /api/v2), com mTLS obrigatório (guia web; PDF p.11).",
+      "valor": "/oauth/token",
+      "fonte": "https://developers.sicredi.com.br/public/docs/getting-started-pix.md",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "oauth.autenticacao",
+      "comportamento": "client_credentials com Authorization: Basic base64(client_id:client_secret), corpo x-www-form-urlencoded com grant_type e scope. O PDF (p.11) aceita escopos separados por espaço ou '+'.",
+      "valor": "Basic + form",
+      "fonte": "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "oauth.expires_in",
+      "comportamento": "O PDF diz que o token vale cerca de 60 minutos (3600 s) e o exemplo devolve expires_in 3599 (p.12); a tabela da p.11 chama o campo de milissegundos, o que contradiz o exemplo. O guia web diz que vem em segundos sem dar valor típico.",
+      "valor": 3599,
+      "fonte": "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf",
+      "confianca": "media"
+    },
+    {
+      "aspecto": "oauth.resposta_extras",
+      "comportamento": "A resposta do token traz, além de access_token, token_type (Bearer), expires_in e scope, um campo jti (PDF p.11).",
+      "valor": [
+        "jti"
+      ],
+      "fonte": "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "oauth.escopos",
+      "comportamento": "Escopos padrão BCB (cob.*, cobv.*, lotecobv.*, cobr.*, rec.*, solicrec.*, pix.read, webhook.*), liberados conforme a modalidade contratada; escopo não habilitado devolve 400 (não 403). A OpenAPI publicada lista ainda pix.write, webhookrec.*, webhookcobr.*, payloadlocation.* e payloadlocationrec.*.",
+      "valor": [
+        "cob.write",
+        "cob.read",
+        "cobv.write",
+        "cobv.read",
+        "lotecobv.write",
+        "lotecobv.read",
+        "cobr.write",
+        "cobr.read",
+        "rec.write",
+        "rec.read",
+        "solicrec.write",
+        "solicrec.read",
+        "pix.read",
+        "webhook.write",
+        "webhook.read"
+      ],
+      "fonte": "https://developers.sicredi.com.br/public/docs/getting-started-pix.md",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "oauth.extras",
+      "comportamento": "Toda chamada (token incluso) exige mTLS com o certificado emitido pelo Sicredi, a chave privada e a cadeia completa; recomenda-se chave sem senha; CSR com CN=api-parceiros-{NOME}.sicredi.net (PDF p.9, 43, 47). Certificado e chave sem correspondência causam KEY_VALUES_MISMATCH (p.50).",
+      "valor": "mTLS obrigatório",
+      "fonte": "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "limites.taxa",
+      "comportamento": "Não há limite numérico. Pedir token em excesso pode fazer as regras de segurança bloquearem o IP de origem (PDF p.15-16; guia web fala em bloqueios temporários). Recomenda reutilizar o token até expirar.",
+      "valor": "bloqueio de IP por excesso de tokens (sem número)",
+      "fonte": "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "cobranca.expiracao_padrao",
+      "comportamento": "Igual ao BCB: a OpenAPI publicada traz default 86400 s para calendario.expiracao (exemplo 3600).",
+      "valor": 86400,
+      "fonte": "https://developers.sicredi.com.br/public/reference/put_cob-txid.md",
+      "confianca": "media"
+    },
+    {
+      "aspecto": "cobranca.txid",
+      "comportamento": "Mesma regra do BCB: alfanumérico de 26 a 35 caracteres, único por CNPJ recebedor.",
+      "valor": "[a-zA-Z0-9]{26,35}",
+      "fonte": "https://developers.sicredi.com.br/public/docs/getting-started-pix.md",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "cobranca.campos_extras",
+      "comportamento": "Sem campos extras na resposta. Recomendações próprias: enviar valor.modalidadeAlteracao = 0, e no Pix Saque/Troco preencher prestadorDoServicoDeSaque com o ISPB 01181521 (PDF p.16; guia web). No Pix Automático recomenda recebedor.agencia, opcional no BCB (PDF p.35).",
+      "valor": {
+        "modalidadeAlteracao": 0,
+        "prestadorDoServicoDeSaque": "01181521"
+      },
+      "fonte": "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "cobranca.location",
+      "comportamento": "A API não gera imagem de QR Code; usa-se pixCopiaECola (PDF p.13; guia web). O formato do location não é descrito.",
+      "valor": "pixCopiaECola",
+      "fonte": "https://developers.sicredi.com.br/public/docs/getting-started-pix.md",
+      "confianca": "media"
+    },
+    {
+      "aspecto": "webhook.sufixo_pix",
+      "comportamento": "A OpenAPI publicada define o callback listaPix como POST {webhookUrl}/pix, igual ao BCB. Nem o guia web nem o PDF confirmam o sufixo ou dizem como desligá-lo.",
+      "valor": "{webhookUrl}/pix",
+      "fonte": "https://developers.sicredi.com.br/public/reference/put_webhook-chave.md",
+      "confianca": "media"
+    },
+    {
+      "aspecto": "webhook.corpo",
+      "comportamento": "Só Pix associados a txid são notificados; a OpenAPI também prevê notificação quando uma devolução chega a DEVOLVIDO ou NAO_REALIZADO. A cooperativa pode habilitar dados adicionais do pagador (nome, documento, dados bancários) no webhook (guia web).",
+      "valor": "somente Pix com txid; dados do pagador opcionais",
+      "fonte": "https://developers.sicredi.com.br/public/docs/getting-started-pix.md",
+      "confianca": "media"
+    },
+    {
+      "aspecto": "webhook.exigencias_url",
+      "comportamento": "HTTPS na porta 443 com certificado de CA pública e CN igual ao domínio; o servidor deve confiar na cadeia completa do Sicredi (mTLS). Validação do certificado webhook-sicredi.CER é opcional (PDF p.15).",
+      "valor": "https:443 + mTLS",
+      "fonte": "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "webhook.campo_cadastro",
+      "comportamento": "O PDF (p.14) chama o campo do corpo de webhookURL (URL maiúsculo); o guia web e a OpenAPI usam webhookUrl, o nome do BCB.",
+      "valor": "webhookUrl (PDF: webhookURL)",
+      "fonte": "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf",
+      "confianca": "media"
+    },
+    {
+      "aspecto": "webhook.rotas_proprias",
+      "comportamento": "Tem a rota de listagem GET /webhook (inicio, fim, paginacao.paginaAtual, paginacao.itensPorPagina 1-1000, default 100), igual à do BCB, além de webhooks próprios do Pix Automático (/webhookrec e /webhookcobr).",
+      "valor": "GET /webhook",
+      "fonte": "https://developers.sicredi.com.br/public/reference/get_webhook",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "erros.formato",
+      "comportamento": "Segue o RFC 7807 do BCB (application/problem+json com type, title, status, detail, violacoes[razao, propriedade, valor]), e a OpenAPI acrescenta um correlationId opcional. Ver guia web e OpenAPI publicada.",
+      "valor": "RFC 7807 + correlationId opcional",
+      "fonte": "https://developers.sicredi.com.br/public/reference/put_cob-txid.md",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "erros.exemplos",
+      "comportamento": "Mensagens próprias no PDF: 400 'Para esta credencial, os escopos/funcionalidades de cobrança não foram habilitados.' e equivalente para COBV (p.41); 401 'Cannot convert access token to JSON' (p.42); 403 'Full authentication is required to access this resource' para credencial errada e falhas de mTLS/thumbprint (p.43-44); 404 'Entidade não encontrada.' (p.44); 500 'Condição inesperada ao processar requisição.' (p.44-45).",
+      "valor": {
+        "400": "escopo não habilitado",
+        "401": "Cannot convert access token to JSON",
+        "403": "Full authentication is required to access this resource",
+        "404": "Entidade não encontrada.",
+        "500": "Condição inesperada ao processar requisição."
+      },
+      "fonte": "https://www.sicredi.com.br/media/produtos/filer_public/2026/01/13/guia_tecnico_integracoes_apipix.pdf",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "devolucao.prazo",
+      "comportamento": "Devoluções podem ser pedidas em até 90 dias após o recebimento (guia web). Naturezas ORIGINAL/RETIRADA e soma limitada ao valor do Pix, como no BCB.",
+      "valor": "90 dias",
+      "fonte": "https://developers.sicredi.com.br/public/docs/getting-started-pix.md",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "outros.fuso",
+      "comportamento": "As consultas usam UTC; o dia de Brasília vai de 03:00Z até 02:59Z do dia seguinte (guia web).",
+      "valor": "UTC",
+      "fonte": "https://developers.sicredi.com.br/public/docs/getting-started-pix.md",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "outros.homologacao",
+      "comportamento": "Credenciais de homologação são pedidas por chamado no Portal (Suporte Técnico API Pix, 'Cadastro Ambiente Homologação API PIX', com CNPJ), por e-mail (integracoes_pix@sicredi.com.br, PDF p.8) ou geradas no Internet Banking. Não existe sandbox público.",
+      "valor": "sem sandbox público",
+      "fonte": "https://developers.sicredi.com.br/public/docs/getting-started-pix.md",
+      "confianca": "alta"
+    },
+    {
+      "aspecto": "outros.pix_automatico",
+      "comportamento": "Regras próprias divulgadas: solicitação de recorrência fica pendente até 30 dias; cobranças enviadas de 2 a 10 dias antes; cancelamento até 22h da véspera; liquidação entre 00h e 08h e nova tentativa entre 18h e 21h se faltar saldo (guia web).",
+      "valor": null,
+      "fonte": "https://developers.sicredi.com.br/public/docs/getting-started-pix.md",
+      "confianca": "alta"
+    }
+  ],
+  "nao_encontrado": [
+    "webhook.tentativas",
+    "webhook.cabecalhos",
+    "webhook.sufixo_pix (confirmação fora da OpenAPI genérica / forma de desligar)",
+    "cobranca.expiracao_maxima",
+    "limites.taxa (valor numérico)",
+    "limites.paginacao (máximos próprios)",
+    "rotas.base homologação oficial"
+  ]
 }
